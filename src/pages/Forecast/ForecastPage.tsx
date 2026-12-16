@@ -43,6 +43,7 @@ import { useFormat, useModel } from '../../store/useModel';
 import { useStore } from '../../store/useStore';
 import { buildStatementRows } from '../../data/statementRows';
 import { DEMO_DATASET } from '../../data/demo/demoData';
+import { inputOrNull } from '../../engine/dataset';
 import {
   derivePeriod,
   type DerivedStatements,
@@ -431,6 +432,12 @@ export default function ForecastPage() {
 
   /* ---- Balance-sheet & cash-flow highlights ---- */
   const highlightRows = useMemo<HighlightRow[]>(() => {
+    // NOT_TAGGED inputs (SEC source: RWA, dividends, buybacks are custom
+    // tags companyfacts does not expose) render as an em dash, not 0.
+    const inp = (p: FiscalPeriod, key: Parameters<typeof inputOrNull>[1]): number | null => {
+      const r = model.resolved[p];
+      return r ? inputOrNull(r, key) : null;
+    };
     const make = (
       id: string,
       label: string,
@@ -438,12 +445,6 @@ export default function ForecastPage() {
       format: 'num' | 'pct',
       pick: (p: FiscalPeriod) => number | null | undefined,
     ): HighlightRow => {
-      // NOT_TAGGED inputs (SEC source: RWA, dividends, buybacks are custom
-      // tags companyfacts does not expose) render as an em dash, not 0.
-      const inp = (p: FiscalPeriod, key: Parameters<typeof inputOrNull>[1]): number | null => {
-        const r = model.resolved[p];
-        return r ? inputOrNull(r, key) : null;
-      };
       const values: Partial<Record<FiscalPeriod, number>> = {};
       for (const p of availablePeriods) {
         const v = pick(p);

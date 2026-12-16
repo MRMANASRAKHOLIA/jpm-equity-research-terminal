@@ -188,7 +188,7 @@ export default function SettingsPage() {
       const o = secObservations.find(
         (x) => x.ticker === 'JPM' && x.metricId === metricId && x.period === 'FY2024' && x.periodBasis !== 'YTD_9M',
       );
-      return o ? o.value : '';
+      return o?.value ?? '';
     };
     const loans2024 = dataSource === 'SEC' ? fromSec('loans') : (DEMO_DATASET.byPeriod.get('FY2024')?.inputs.loans ?? '');
     const deposits2024 =

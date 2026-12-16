@@ -31,6 +31,17 @@ export default defineConfig({
       '/yahoo': YAHOO_PROXY,
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          charts: ['recharts'],
+          xlsx: ['xlsx'],
+        },
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/tests/**/*.test.{ts,tsx}'],

@@ -1,5 +1,10 @@
 # JR TERMINAL — Equity Research Terminal
 
+[![CI](https://github.com/MRMANASRAKHOLIA/jpm-equity-research-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/MRMANASRAKHOLIA/jpm-equity-research-terminal/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-ff9900.svg)](./LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178c6.svg)](https://www.typescriptlang.org/)
+[![Vitest](https://img.shields.io/badge/Tests-147%20passing-00c176.svg)](./src/tests)
+
 **Independent educational equity research platform for JPMorgan Chase & Co. (ticker: JPM).**
 
 > **Independent student research platform. Not affiliated with JPMorgan Chase & Co.
@@ -93,6 +98,34 @@ npm run preview    # serve the production build
 6. Metric ids must match the catalogue (Settings shows the full list with definitions);
    unknown ids are stored but flagged as non-statement metrics.
 
+## Architecture
+
+```
+SEC EDGAR XBRL / CSV / XLSX / Demo Dataset
+        │
+        ▼  (Zod schema validation + period/source resolution)
+  src/data/  ──►  src/engine/ (pure TypeScript financial math)
+                      │
+                      ▼
+                 src/store/ (Zustand + localStorage persistence)
+                      │
+                      ▼
+                 src/pages/ (13 terminal modules + Ctrl/⌘K Command Bar)
+```
+
+### Financial Engine (`src/engine/`)
+
+| Module | Responsibility |
+| :--- | :--- |
+| `incomeStatement.ts` & `balanceSheet.ts` | GAAP statement cascades, balance-sheet identity checks, bank-style cash flow |
+| `bankingMetrics.ts` | Net interest income (NII), net interest margin (NIM), earning-asset & funding yields |
+| `creditRisk.ts` | NPL/NPA ratios, net charge-off (NCO) rate, allowance coverage, provision roll-forward |
+| `capital.ts` | CET1, Tier 1, Total Capital, SLR/leverage, LCR, and capital return (dividends + buybacks) |
+| `forecasting.ts` | 5-year projection engine (`FY2027E–FY2031E`) with dual expense & provision modes |
+| `dividendDiscount.ts` & `residualIncome.ts` | Bank-native intrinsic valuation (DDM + Residual Income / Excess Return on Equity) |
+| `dcf.ts` & `relativeValuation.ts` | Supplementary FCFF/WACC DCF and peer-multiple valuation (P/E, P/B, P/TBV) |
+| `scenarios.ts` & `sensitivity.ts` | Bull / Base / Bear scenario engine and 2D sensitivity matrices |
+
 ## Project structure
 
 ```
@@ -140,3 +173,5 @@ src/
 Independent student research platform. Not affiliated with JPMorgan Chase & Co.
 Data is provided for educational and analytical purposes. Nothing here is investment
 advice, an offer, or a solicitation.
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for development guidelines and [LICENSE](./LICENSE) for MIT licensing terms.
