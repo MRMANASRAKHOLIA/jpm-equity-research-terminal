@@ -27,7 +27,6 @@ export default function AssumptionInput({
   definition,
   unit = '',
   percent = false,
-  step = 0.1,
   min = -100,
   max = 10_000,
 }: AssumptionInputProps) {

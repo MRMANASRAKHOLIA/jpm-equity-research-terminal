@@ -40,7 +40,7 @@ import {
   LEGEND_PROPS,
 } from '../../components/charts/chartTheme';
 
-import { useDcfStore, DEFAULT_DCF_YEARS, DEFAULT_DCF_WACC, DEFAULT_DCF_BRIDGE } from '../../store/useDcfStore';
+import { useDcfStore } from '../../store/useDcfStore';
 import { useModel, useFormat } from '../../store/useModel';
 import {
   computeDcfValuation,

@@ -16,7 +16,7 @@
 
 import type { FinancialObservation, FiscalPeriod } from '../../types';
 import type { PeerEntry } from '../../store/useStore';
-import { companyfactsUrl, SEC_COMPANIES, type SecCompany } from './companies';
+import { companyfactsUrl, SEC_COMPANIES } from './companies';
 import { buildEstimateObservations } from './estimate';
 import type { ExtractionResult } from './extract';
 

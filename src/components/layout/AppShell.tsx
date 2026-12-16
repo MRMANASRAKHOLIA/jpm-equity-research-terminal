@@ -1,9 +1,20 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import TopBar from './TopBar';
 import Sidebar, { NAV_ITEMS } from './Sidebar';
 import CommandBar from '../terminal/CommandBar';
 import DemoBanner from '../DemoBanner';
+import ErrorBoundary from '../ui/ErrorBoundary';
+
+function ModuleLoader() {
+  return (
+    <div className="p-6">
+      <div className="num text-[11px] uppercase tracking-wider text-terminal-dim">
+        Loading module…
+      </div>
+    </div>
+  );
+}
 
 export default function AppShell() {
   const [commandOpen, setCommandOpen] = useState(false);
@@ -47,7 +58,11 @@ export default function AppShell() {
         </div>
         <main className="flex-1 min-w-0 overflow-y-auto">
           <DemoBanner />
-          <Outlet />
+          <ErrorBoundary>
+            <Suspense fallback={<ModuleLoader />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
       <CommandBar open={commandOpen} onClose={() => setCommandOpen(false)} />

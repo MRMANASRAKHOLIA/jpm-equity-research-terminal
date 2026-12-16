@@ -107,7 +107,7 @@ function index(metrics: ExtractedMetric[], basis: 'FULL_YEAR' | 'YTD_9M'): Map<s
   return out;
 }
 
-function sourceFor(base: ExtractedMetric | undefined, ticker: string, cik: string, formula: string): FinancialObservation['source'] {
+function sourceFor(base: ExtractedMetric | undefined, _ticker: string, cik: string, formula: string): FinancialObservation['source'] {
   if (base?.source) {
     return {
       ...base.source,

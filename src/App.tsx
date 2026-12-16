@@ -1,19 +1,22 @@
+import { lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AppShell from './components/layout/AppShell';
-import OverviewPage from './pages/Overview/OverviewPage';
-import FinancialStatementsPage from './pages/FinancialStatements/FinancialStatementsPage';
-import BankingAnalysisPage from './pages/BankingAnalysis/BankingAnalysisPage';
-import CreditRiskPage from './pages/CreditRisk/CreditRiskPage';
-import CapitalPage from './pages/Capital/CapitalPage';
-import ForecastPage from './pages/Forecast/ForecastPage';
-import ValuationPage from './pages/Valuation/ValuationPage';
-import DcfPage from './pages/Dcf/DcfPage';
-import ScenariosPage from './pages/Scenarios/ScenariosPage';
-import PeersPage from './pages/Peers/PeersPage';
-import ResearchPage from './pages/Research/ResearchPage';
-import SourcesPage from './pages/Sources/SourcesPage';
-import SettingsPage from './pages/Settings/SettingsPage';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 import { DISCLAIMER } from './types';
+
+const OverviewPage = lazy(() => import('./pages/Overview/OverviewPage'));
+const FinancialStatementsPage = lazy(() => import('./pages/FinancialStatements/FinancialStatementsPage'));
+const BankingAnalysisPage = lazy(() => import('./pages/BankingAnalysis/BankingAnalysisPage'));
+const CreditRiskPage = lazy(() => import('./pages/CreditRisk/CreditRiskPage'));
+const CapitalPage = lazy(() => import('./pages/Capital/CapitalPage'));
+const ForecastPage = lazy(() => import('./pages/Forecast/ForecastPage'));
+const ValuationPage = lazy(() => import('./pages/Valuation/ValuationPage'));
+const DcfPage = lazy(() => import('./pages/Dcf/DcfPage'));
+const ScenariosPage = lazy(() => import('./pages/Scenarios/ScenariosPage'));
+const PeersPage = lazy(() => import('./pages/Peers/PeersPage'));
+const ResearchPage = lazy(() => import('./pages/Research/ResearchPage'));
+const SourcesPage = lazy(() => import('./pages/Sources/SourcesPage'));
+const SettingsPage = lazy(() => import('./pages/Settings/SettingsPage'));
 
 function NotFound() {
   return (
@@ -31,25 +34,27 @@ function NotFound() {
 export default function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route path="/" element={<OverviewPage />} />
-          <Route path="/statements" element={<FinancialStatementsPage />} />
-          <Route path="/banking" element={<BankingAnalysisPage />} />
-          <Route path="/credit" element={<CreditRiskPage />} />
-          <Route path="/capital" element={<CapitalPage />} />
-          <Route path="/forecast" element={<ForecastPage />} />
-          <Route path="/valuation" element={<ValuationPage />} />
-          <Route path="/dcf" element={<DcfPage />} />
-          <Route path="/scenarios" element={<ScenariosPage />} />
-          <Route path="/peers" element={<PeersPage />} />
-          <Route path="/research" element={<ResearchPage />} />
-          <Route path="/sources" element={<SourcesPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/overview" element={<Navigate to="/" replace />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
-      </Routes>
+      <ErrorBoundary>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="/" element={<OverviewPage />} />
+            <Route path="/statements" element={<FinancialStatementsPage />} />
+            <Route path="/banking" element={<BankingAnalysisPage />} />
+            <Route path="/credit" element={<CreditRiskPage />} />
+            <Route path="/capital" element={<CapitalPage />} />
+            <Route path="/forecast" element={<ForecastPage />} />
+            <Route path="/valuation" element={<ValuationPage />} />
+            <Route path="/dcf" element={<DcfPage />} />
+            <Route path="/scenarios" element={<ScenariosPage />} />
+            <Route path="/peers" element={<PeersPage />} />
+            <Route path="/research" element={<ResearchPage />} />
+            <Route path="/sources" element={<SourcesPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/overview" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }

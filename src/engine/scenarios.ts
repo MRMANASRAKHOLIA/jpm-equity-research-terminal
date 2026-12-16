@@ -106,7 +106,7 @@ export function runScenario(
 
   const niToCommon = forecast.years.map((y) => y.derived.income.netIncomeToCommon);
   const dividends = niToCommon.map((ni) => Math.max(0, ni * assumptions.dividendPayoutRatio));
-  const dps = niToCommon.map((ni, i) => (assumptions.dilutedShareCount > 0 ? dividends[i] / assumptions.dilutedShareCount : 0));
+  const dps = niToCommon.map((_, i) => (assumptions.dilutedShareCount > 0 ? dividends[i] / assumptions.dilutedShareCount : 0));
 
   const ddm = computeDdm({
     dividendsPerShare: dps,

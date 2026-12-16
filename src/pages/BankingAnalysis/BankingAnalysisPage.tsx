@@ -333,7 +333,6 @@ function NiiSection({ model, periods }: SectionProps) {
 /* ------------------------------------------------------------------ */
 
 function NimSection({ model, periods }: SectionProps) {
-  const f = useFormat();
   const dataSource = useStore((s) => s.dataSource);
   const demoSeries = dataSource === 'DEMO';
   const [view, setView] = useState<'ANNUAL' | 'QUARTERLY'>('ANNUAL');
@@ -403,7 +402,7 @@ function NimSection({ model, periods }: SectionProps) {
       formula: 'spread = asset yield − funding cost',
       definition:
         'Gross spread between asset yield and funding cost. Cross-check: this is not identical to net yield, because net yield is measured on total earning assets while funding cost is measured on interest-bearing liabilities.',
-      values: buildComputed(periods, model, (rp, prev) => {
+      values: buildComputed(periods, model, (rp) => {
         const a = assetYield(rp);
         const b = fundingCost(rp);
         if (a == null || b == null) return null;

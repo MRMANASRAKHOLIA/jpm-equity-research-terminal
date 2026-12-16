@@ -47,12 +47,13 @@ const ROUTES: Array<{ path: string; heading: string }> = [
 
 describe('route rendering (client)', () => {
   for (const r of ROUTES) {
-    it(`renders ${r.path} without crashing`, () => {
+    it(`renders ${r.path} without crashing`, async () => {
       window.history.pushState({}, '', r.path);
       render(<App />);
+      const matches = await screen.findAllByText(r.heading);
       const errors = vi.mocked(console.error).mock.calls;
       expect(errors, `console.error during render of ${r.path}: ${JSON.stringify(errors.slice(0, 3))}`).toHaveLength(0);
-      expect(screen.getAllByText(r.heading).length).toBeGreaterThan(0);
+      expect(matches.length).toBeGreaterThan(0);
     });
   }
 
@@ -122,9 +123,10 @@ describe('route rendering (client)', () => {
     await useStore.persist.rehydrate();
     window.history.pushState({}, '', '/credit');
     render(<App />);
+    const matches = await screen.findAllByText('Credit Risk');
     const errors = vi.mocked(console.error).mock.calls;
     expect(errors, `console.error: ${JSON.stringify(errors.slice(0, 3))}`).toHaveLength(0);
-    expect(screen.getAllByText('Credit Risk').length).toBeGreaterThan(0);
+    expect(matches.length).toBeGreaterThan(0);
     expect(screen.getByDisplayValue('Legacy saved commentary.')).toBeTruthy();
   });
 });

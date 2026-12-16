@@ -720,8 +720,6 @@ function CapitalSection({ model, periods }: SectionProps) {
 /* ------------------------------------------------------------------ */
 
 function LiquiditySection({ model, periods }: SectionProps) {
-  const f = useFormat();
-
   const lcrValues = buildComputed(periods, model, (rp) => {
     const lcr = inputOrNull(rp, 'liquidityCoverageRatio');
     return lcr == null ? null : lcr / 100;

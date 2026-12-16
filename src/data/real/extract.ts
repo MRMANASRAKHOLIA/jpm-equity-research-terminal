@@ -21,10 +21,8 @@ import type {
   FiscalPeriod,
   FinancialObservation,
   PeriodType,
-  ReportingBasis,
   SourceRef,
   Unit,
-  VerificationStatus,
 } from '../../types';
 import { statementFieldKeys } from '../../engine/dataset';
 import {
@@ -190,7 +188,6 @@ function better(a: RuleHit, b: RuleHit): RuleHit {
 }
 
 function evaluateRule(facts: CompanyFacts, rule: TagRule): RuleEval {
-  const taxonomy = rule.taxonomy ?? 'us-gaap';
   const annual = new Map<number, RuleHit>();
   const ytd = new Map<FiscalPeriod, RuleHit>();
   const found = new Set<string>();
