@@ -1,0 +1,143 @@
+/* JR TERMINAL — terminal-inspired design system (original design, not affiliated with any vendor) */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --t-bg: #050505;
+  --t-bg2: #0a0a0a;
+  --t-panel: #101010;
+  --t-hover: #171717;
+  --t-border: #292929;
+  --t-orange: #ff9900;
+  --t-orange2: #cc7a00;
+  --t-pos: #00c176;
+  --t-neg: #ff4545;
+  --t-text: #e6e6e6;
+  --t-muted: #999999;
+  --t-dim: #666666;
+  --t-blue: #42a5f5;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--t-bg);
+  color: var(--t-text);
+  font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #333 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #333;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@layer components {
+  .panel {
+    @apply bg-terminal-panel border border-terminal-border;
+  }
+  .panel-title {
+    @apply text-[11px] font-semibold uppercase tracking-wider text-terminal-orange px-3 py-2 border-b border-terminal-border;
+  }
+  .num {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .label-xs {
+    @apply text-[10px] uppercase tracking-wider text-terminal-dim;
+  }
+  .btn {
+    @apply inline-flex items-center gap-1.5 border border-terminal-border bg-terminal-bg2 px-2.5 py-1.5 text-[11px] uppercase tracking-wide text-terminal-muted hover:border-terminal-orange2 hover:text-terminal-orange transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-active {
+    @apply border-terminal-orange text-terminal-orange bg-terminal-hover;
+  }
+  .input {
+    @apply bg-terminal-bg border border-terminal-border px-2 py-1.5 text-[12px] text-terminal-text num outline-none focus:border-terminal-orange;
+  }
+  .select {
+    @apply bg-terminal-bg border border-terminal-border px-2 py-1.5 text-[12px] text-terminal-text outline-none focus:border-terminal-orange;
+  }
+  .th {
+    @apply sticky top-0 z-10 bg-terminal-bg2 border-b border-terminal-border px-2 py-1.5 text-[10px] uppercase tracking-wider text-terminal-dim text-right whitespace-nowrap;
+  }
+  .td {
+    @apply border-b border-terminal-border/60 px-2 py-1.5 text-[12px] num text-terminal-text text-right whitespace-nowrap;
+  }
+  .td-left {
+    @apply text-left font-sans;
+  }
+}
+
+.pos {
+  color: var(--t-pos);
+}
+.neg {
+  color: var(--t-neg);
+}
+
+/* Tooltip */
+.tt {
+  position: relative;
+}
+.tt .tt-body {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 6px);
+  min-width: 200px;
+  max-width: 340px;
+  background: #0a0a0a;
+  border: 1px solid var(--t-border);
+  color: var(--t-muted);
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  transition: opacity 0.1s;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+}
+.tt:hover .tt-body,
+.tt:focus-visible .tt-body {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Demo data hatch marker */
+.demo-stripe {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 153, 0, 0.14) 0px,
+    rgba(255, 153, 0, 0.14) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
