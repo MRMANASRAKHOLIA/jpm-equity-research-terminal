@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="100%" role="img" aria-label="JR Terminal — Institutional Equity Research Workstation">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050505" />
+      <stop offset="60%" stop-color="#0a0a0a" />
+      <stop offset="100%" stop-color="#110c04" />
+    </linearGradient>
+    <linearGradient id="amberLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff9900" stop-opacity="0" />
+      <stop offset="25%" stop-color="#ff9900" stop-opacity="0.9" />
+      <stop offset="75%" stop-color="#00c176" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#00c176" stop-opacity="0" />
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1b1b1b" stroke-width="1" />
+    </pattern>
+    <style>
+      .mono { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .sans { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+      @keyframes pulseDot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.35; transform: scale(0.85); }
+      }
+      @keyframes blinkCursor {
+        0%, 49% { opacity: 1; }
+        50%, 100% { opacity: 0; }
+      }
+      @keyframes chartDraw {
+        0% { stroke-dashoffset: 620; }
+        100% { stroke-dashoffset: 0; }
+      }
+      @keyframes scanSlide {
+        0% { transform: translateX(-220px); opacity: 0; }
+        20% { opacity: 0.85; }
+        80% { opacity: 0.85; }
+        100% { transform: translateX(1200px); opacity: 0; }
+      }
+      .live-dot {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: pulseDot 2s ease-in-out infinite;
+      }
+      .cursor {
+        animation: blinkCursor 1.1s steps(1, end) infinite;
+      }
+      .spark {
+        stroke-dasharray: 620;
+        stroke-dashoffset: 620;
+        animation: chartDraw 2.2s ease-out forwards;
+      }
+      .scan {
+        animation: scanSlide 5.5s linear infinite;
+      }
+    </style>
+  </defs>
+
+  <!-- Background + subtle terminal grid -->
+  <rect width="1200" height="320" rx="6" fill="url(#bgGrad)" />
+  <rect width="1200" height="320" rx="6" fill="url(#grid)" opacity="0.7" />
+  <rect x="1" y="1" width="1198" height="318" rx="5" fill="none" stroke="#292929" stroke-width="1.5" />
+
+  <!-- Top terminal bar -->
+  <rect x="1" y="1" width="1198" height="38" rx="5" fill="#0d0d0d" />
+  <line x1="1" y1="39" x2="1199" y2="39" stroke="#292929" stroke-width="1" />
+  <rect x="18" y="10" width="20" height="20" fill="none" stroke="#ff9900" stroke-width="1.5" />
+  <text x="28" y="24" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#ff9900">JR</text>
+  <text x="48" y="24" class="mono" font-size="12" font-weight="600" letter-spacing="2.5" fill="#ff9900">JR TERMINAL</text>
+  <text x="172" y="24" class="mono" font-size="11" fill="#666666">|  JPMORGAN CHASE &amp; CO. (NYSE: JPM)</text>
+
+  <!-- Live status badge -->
+  <circle cx="1015" cy="20" r="4" fill="#00c176" class="live-dot" />
+  <text x="1026" y="24" class="mono" font-size="10" font-weight="600" letter-spacing="1.2" fill="#00c176">SEC EDGAR + LIVE</text>
+
+  <!-- Animated accent beam along top divider -->
+  <rect x="0" y="38" width="180" height="2" fill="url(#amberLine)" class="scan" />
+
+  <!-- Main hero copy -->
+  <text x="42" y="96" class="mono" font-size="11" font-weight="600" letter-spacing="2" fill="#ff9900">INSTITUTIONAL EQUITY RESEARCH WORKSTATION</text>
+  <text x="42" y="142" class="sans" font-size="38" font-weight="700" fill="#f2f2f2">JPM Equity Research Terminal</text>
+  <text x="42" y="174" class="sans" font-size="15" fill="#999999">
+    Pure TypeScript financial engine · Bank-native DDM &amp; Residual Income · 5Y Forecast · SEC EDGAR XBRL
+  </text>
+
+  <!-- Command prompt pill -->
+  <rect x="42" y="198" width="385" height="32" rx="3" fill="#0a0a0a" stroke="#292929" />
+  <text x="56" y="218" class="mono" font-size="12" fill="#ff9900">&gt;</text>
+  <text x="72" y="218" class="mono" font-size="12" fill="#e6e6e6">JPM VALUATION  ·  JPM FORECAST  ·  Ctrl+K</text>
+  <rect x="394" y="207" width="7" height="14" fill="#ff9900" class="cursor" />
+
+  <!-- Sparkline / trend panel on the right -->
+  <rect x="760" y="64" width="400" height="168" rx="4" fill="#0c0c0c" stroke="#292929" />
+  <text x="776" y="86" class="mono" font-size="10" letter-spacing="1.2" fill="#ff9900">JPM · 5Y NET INCOME &amp; ROTCE TRAJECTORY</text>
+  <line x1="776" y1="96" x2="1144" y2="96" stroke="#222222" />
+
+  <!-- Mini grid lines -->
+  <line x1="776" y1="130" x2="1144" y2="130" stroke="#1a1a1a" stroke-dasharray="3 3" />
+  <line x1="776" y1="164" x2="1144" y2="164" stroke="#1a1a1a" stroke-dasharray="3 3" />
+  <line x1="776" y1="198" x2="1144" y2="198" stroke="#1a1a1a" stroke-dasharray="3 3" />
+
+  <!-- Animated sparkline -->
+  <path
+    d="M 784 192 L 856 196 L 928 168 L 1000 140 L 1072 134 L 1136 112"
+    fill="none"
+    stroke="#42a5f5"
+    stroke-width="2.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class="spark"
+  />
+  <path
+    d="M 784 176 L 856 184 L 928 158 L 1000 146 L 1072 142 L 1136 124"
+    fill="none"
+    stroke="#ff9900"
+    stroke-width="2"
+    stroke-dasharray="4 4"
+  />
+  <circle cx="1136" cy="112" r="4" fill="#42a5f5" class="live-dot" />
+  <circle cx="1136" cy="124" r="3.5" fill="#ff9900" />
+  <text x="784" y="218" class="mono" font-size="9.5" fill="#666666">FY21</text>
+  <text x="856" y="218" class="mono" font-size="9.5" fill="#666666">FY22</text>
+  <text x="928" y="218" class="mono" font-size="9.5" fill="#666666">FY23</text>
+  <text x="1000" y="218" class="mono" font-size="9.5" fill="#666666">FY24</text>
+  <text x="1072" y="218" class="mono" font-size="9.5" fill="#666666">FY25</text>
+  <text x="1122" y="218" class="mono" font-size="9.5" fill="#ff9900">FY26E</text>
+
+  <!-- Bottom KPI ticker strip -->
+  <line x1="1" y1="260" x2="1199" y2="260" stroke="#292929" />
+  <text x="42" y="294" class="mono" font-size="11" fill="#666666">MODULES</text>
+  <text x="108" y="294" class="mono" font-size="12" font-weight="600" fill="#e6e6e6">13</text>
+
+  <text x="180" y="294" class="mono" font-size="11" fill="#666666">TEST SUITE</text>
+  <text x="266" y="294" class="mono" font-size="12" font-weight="600" fill="#00c176">147 PASSING</text>
+
+  <text x="405" y="294" class="mono" font-size="11" fill="#666666">SEC TIE CHECK</text>
+  <text x="512" y="294" class="mono" font-size="12" font-weight="600" fill="#00c176">DIFF 0.0</text>
+
+  <text x="625" y="294" class="mono" font-size="11" fill="#666666">VALUATION</text>
+  <text x="706" y="294" class="mono" font-size="12" font-weight="600" fill="#42a5f5">DDM · RI · DCF · PEERS</text>
+
+  <text x="935" y="294" class="mono" font-size="11" fill="#666666">HOSTING</text>
+  <text x="1002" y="294" class="mono" font-size="12" font-weight="600" fill="#ff9900">jr-terminal-jpm.surge.sh</text>
+</svg>

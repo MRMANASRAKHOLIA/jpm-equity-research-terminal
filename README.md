@@ -1,12 +1,22 @@
-# JR TERMINAL — Equity Research Terminal
+<div align="center">
+  <img src="./docs/assets/hero-terminal.svg" alt="JR Terminal — Institutional Equity Research Workstation" width="100%" />
+</div>
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-jr--terminal--jpm.surge.sh-ff9900.svg)](https://jr-terminal-jpm.surge.sh)
+<br />
+
+<div align="center">
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-jr--terminal--jpm.surge.sh-ff9900?style=for-the-badge)](https://jr-terminal-jpm.surge.sh)
 [![CI](https://github.com/MRMANASRAKHOLIA/jpm-equity-research-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/MRMANASRAKHOLIA/jpm-equity-research-terminal/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ff9900.svg)](./LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178c6.svg)](https://www.typescriptlang.org/)
 [![Vitest](https://img.shields.io/badge/Tests-147%20passing-00c176.svg)](./src/tests)
 
-**Live Terminal:** https://jr-terminal-jpm.surge.sh
+**Live Terminal:** [https://jr-terminal-jpm.surge.sh](https://jr-terminal-jpm.surge.sh)
+
+</div>
+
+# JR TERMINAL — Equity Research Terminal
 
 **Independent educational equity research platform for JPMorgan Chase & Co. (ticker: JPM).**
 
@@ -103,18 +113,9 @@ npm run preview    # serve the production build
 
 ## Architecture
 
-```
-SEC EDGAR XBRL / CSV / XLSX / Demo Dataset
-        │
-        ▼  (Zod schema validation + period/source resolution)
-  src/data/  ──►  src/engine/ (pure TypeScript financial math)
-                      │
-                      ▼
-                 src/store/ (Zustand + localStorage persistence)
-                      │
-                      ▼
-                 src/pages/ (13 terminal modules + Ctrl/⌘K Command Bar)
-```
+<div align="center">
+  <img src="./docs/assets/architecture.svg" alt="JR Terminal Data and Financial Engine Architecture" width="100%" />
+</div>
 
 ### Financial Engine (`src/engine/`)
 
