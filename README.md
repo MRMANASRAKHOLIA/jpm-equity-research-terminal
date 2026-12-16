@@ -8,12 +8,18 @@
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-jr--terminal--jpm.surge.sh-ff9900?style=for-the-badge)](https://jr-terminal-jpm.surge.sh)
 [![CI](https://github.com/MRMANASRAKHOLIA/jpm-equity-research-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/MRMANASRAKHOLIA/jpm-equity-research-terminal/actions/workflows/ci.yml)
+[![GitHub Stars](https://img.shields.io/github/stars/MRMANASRAKHOLIA/jpm-equity-research-terminal?style=flat&color=ff9900)](https://github.com/MRMANASRAKHOLIA/jpm-equity-research-terminal/stargazers)
+[![Last Commit](https://img.shields.io/github/last-commit/MRMANASRAKHOLIA/jpm-equity-research-terminal?color=42a5f5)](https://github.com/MRMANASRAKHOLIA/jpm-equity-research-terminal/commits/main)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ff9900.svg)](./LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178c6.svg)](https://www.typescriptlang.org/)
 [![Vitest](https://img.shields.io/badge/Tests-147%20passing-00c176.svg)](./src/tests)
 
 **Live Terminal:** [https://jr-terminal-jpm.surge.sh](https://jr-terminal-jpm.surge.sh)
 
+</div>
+
+<div align="center">
+  <img src="./docs/assets/ui-preview.svg" alt="JR Terminal Interactive Browser Preview" width="100%" />
 </div>
 
 # JR TERMINAL — Equity Research Terminal
@@ -91,7 +97,8 @@ npm run build      # tsc --noEmit && vite build
 npm run preview    # serve the production build
 ```
 
-## Data import instructions
+<details>
+<summary><b>📥 Data import instructions (CSV / XLSX)</b></summary>
 
 1. Open **Settings → Data Import** (or Data Sources → import).
 2. Download the **template CSV** (LONG layout: `ticker,metricId,period,value,…`), or use
@@ -110,6 +117,8 @@ npm run preview    # serve the production build
    tickers are routed to the peer universe on the Comparable Companies page.
 6. Metric ids must match the catalogue (Settings shows the full list with definitions);
    unknown ids are stored but flagged as non-statement metrics.
+
+</details>
 
 ## Architecture
 
@@ -130,7 +139,8 @@ npm run preview    # serve the production build
 | `dcf.ts` & `relativeValuation.ts` | Supplementary FCFF/WACC DCF and peer-multiple valuation (P/E, P/B, P/TBV) |
 | `scenarios.ts` & `sensitivity.ts` | Bull / Base / Bear scenario engine and 2D sensitivity matrices |
 
-## Project structure
+<details>
+<summary><b>📁 Project structure</b></summary>
 
 ```
 src/
@@ -158,7 +168,10 @@ src/
   tests/               # vitest suites
 ```
 
-## Known limitations
+</details>
+
+<details>
+<summary><b>⚠️ Known limitations</b></summary>
 
 - The demonstration dataset is **synthetic**; import official figures for real analysis.
 - **No live market-data provider** is connected: market price and peer fundamentals are
@@ -171,6 +184,18 @@ src/
   must be entered by the user from a verified source.
 - PDF export uses the browser print dialog (Save as PDF).
 - Persistence uses `localStorage` (single-browser, single-profile).
+
+</details>
+
+---
+
+## Star History
+
+<div align="center">
+  <a href="https://star-history.com/#MRMANASRAKHOLIA/jpm-equity-research-terminal&Date">
+    <img src="https://api.star-history.com/svg?repos=MRMANASRAKHOLIA/jpm-equity-research-terminal&type=Date" alt="Star History Chart" width="100%" />
+  </a>
+</div>
 
 ## Disclaimer
 
