@@ -18,9 +18,11 @@ import { buildSnapshot, type SecPrice, type SecSnapshot } from './snapshot';
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+const proxyBase = (): string => (import.meta.env.VITE_PROXY_BASE ?? '').replace(/\/+$/, '');
+
 async function fetchCompanyFacts(cik: string): Promise<CompanyFacts> {
   const padded = cik.padStart(10, '0');
-  const res = await fetch(`/sec/api/xbrl/companyfacts/CIK${padded}.json`, {
+  const res = await fetch(`${proxyBase()}/sec/api/xbrl/companyfacts/CIK${padded}.json`, {
     headers: { Accept: 'application/json' },
   });
   if (res.status === 404) throw new Error(`SEC returned 404 for CIK ${padded}`);
@@ -31,7 +33,7 @@ async function fetchCompanyFacts(cik: string): Promise<CompanyFacts> {
 /** One delayed end-of-day quote; returns null when the feed is unavailable. */
 async function fetchQuote(ticker: string): Promise<SecPrice | null> {
   try {
-    const res = await fetch(`/yahoo/v8/finance/chart/${ticker}?range=5d&interval=1d`);
+    const res = await fetch(`${proxyBase()}/yahoo/v8/finance/chart/${ticker}?range=5d&interval=1d`);
     if (!res.ok) return null;
     const data = (await res.json()) as {
       chart?: { result?: Array<{ meta?: { regularMarketPrice?: number; regularMarketTime?: number } }> };
