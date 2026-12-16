@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Settings as SettingsIcon, HelpCircle, ChevronDown, X } from 'lucide-react';
+import { Search, Settings as SettingsIcon, HelpCircle, ChevronDown, X, RefreshCw } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { useModel } from '../../store/useModel';
 import { DISCLAIMER, ALL_PERIODS, type FiscalPeriod } from '../../types';
@@ -17,6 +17,10 @@ export default function TopBar({ onOpenCommand }: TopBarProps) {
   const observations = useStore((s) => s.observations);
   const dataSource = useStore((s) => s.dataSource);
   const reportSavedAt = useStore((s) => s.reportSavedAt);
+  const marketPrice = useStore((s) => s.marketPrice);
+  const secStatus = useStore((s) => s.secStatus);
+  const secError = useStore((s) => s.secError);
+  const refreshQuotes = useStore((s) => s.refreshQuotes);
   const model = useModel();
 
   const [companyOpen, setCompanyOpen] = useState(false);
@@ -113,6 +117,25 @@ export default function TopBar({ onOpenCommand }: TopBarProps) {
             {hasDemo ? 'Demo data' : dataSource === 'SEC' ? 'SEC filings' : 'Imported'}
           </span>
           <span className="num text-[11px] text-terminal-dim">{dataSource === 'SEC' ? `${secCount} rec.` : `${importedCount} rec.`}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => void refreshQuotes()}
+          disabled={secStatus === 'REFRESHING'}
+          title={
+            secError
+              ? `Last refresh failed: ${secError}`
+              : marketPrice.value != null
+                ? `JPM $${marketPrice.value.toFixed(2)} (${marketPrice.asOf ?? 'snapshot'}) — click to refresh live quotes`
+                : 'Refresh live market quotes'
+          }
+          aria-label="Refresh live quotes"
+          className="flex items-center gap-1.5 px-2.5 h-full border-l border-terminal-border text-[10px] uppercase tracking-wider text-terminal-muted hover:text-terminal-orange hover:bg-terminal-hover disabled:opacity-50"
+        >
+          <RefreshCw size={11} className={secStatus === 'REFRESHING' ? 'animate-spin text-terminal-orange' : ''} />
+          {marketPrice.value != null && (
+            <span className="num text-terminal-text hidden md:inline">${marketPrice.value.toFixed(2)}</span>
+          )}
         </button>
         {statusOpen && (
           <div className="absolute top-full left-0 w-80 panel p-3 shadow-2xl">

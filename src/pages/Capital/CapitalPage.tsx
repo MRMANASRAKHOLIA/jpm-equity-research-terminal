@@ -126,7 +126,7 @@ function CapitalSection({ model, periods }: SectionProps) {
       pctDecimals: 2,
       formula: 'CET1 ratio = CET1 capital ÷ risk-weighted assets',
       definition:
-        'Common Equity Tier 1 ratio calculated from the dataset inputs. The underlying figures are demonstration values — not reported regulatory ratios.',
+        'Common Equity Tier 1 ratio calculated from period inputs (CET1 capital ÷ risk-weighted assets).',
       values: buildComputed(periods, model, (rp) => {
         const cet1 = inputOrNull(rp, 'cet1Capital');
         const rwa = inputOrNull(rp, 'riskWeightedAssets');

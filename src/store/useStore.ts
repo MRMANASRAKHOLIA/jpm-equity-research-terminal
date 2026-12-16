@@ -18,7 +18,7 @@ import type {
 import { DEFAULT_SCENARIOS } from '../engine/scenarios';
 import { DEFAULT_ASSUMPTIONS, DEFAULT_SETTINGS } from './defaults';
 import { BUNDLED_SNAPSHOT } from '../data/real/bundled';
-import { fetchLiveSnapshot } from '../data/real/liveRefresh';
+import { fetchLiveQuotes, fetchLiveSnapshot } from '../data/real/liveRefresh';
 import type { SecSnapshot } from '../data/real/snapshot';
 
 export { DEFAULT_ASSUMPTIONS, DEFAULT_SETTINGS };
@@ -173,6 +173,8 @@ interface TerminalState {
   applySecSnapshot: (snap: SecSnapshot) => void;
   /** Live-refresh from SEC EDGAR through the same-origin proxy. */
   refreshSec: () => Promise<void>;
+  /** Live-refresh market quotes only (fast, ~1s) through /yahoo proxy. */
+  refreshQuotes: () => Promise<void>;
   exportModelJson: () => string;
   importModelJson: (json: string) => { ok: boolean; error?: string };
   resetAll: () => void;
@@ -298,6 +300,51 @@ export const useStore = create<TerminalState>()(
             secError:
               (err instanceof Error ? err.message : String(err)) +
               ' — the bundled snapshot stays in force until a refresh succeeds.',
+          });
+        }
+      },
+      refreshQuotes: async () => {
+        if (get().secStatus === 'REFRESHING') return;
+        set({ secStatus: 'REFRESHING', secError: null });
+        try {
+          const prices = await fetchLiveQuotes();
+          const jpm = prices.find((p) => p.ticker === 'JPM');
+          const priceMap = new Map(prices.map((p) => [p.ticker, p]));
+          set((s) => {
+            const nextPeers: Record<string, PeerEntry> = { ...s.secPeers };
+            for (const [ticker, peer] of Object.entries(nextPeers)) {
+              const q = priceMap.get(ticker);
+              if (q) {
+                nextPeers[ticker] = {
+                  ...peer,
+                  metrics: { ...peer.metrics, sharePrice: q.price },
+                  asOf: q.asOf,
+                };
+              }
+            }
+            return {
+              secPeers: nextPeers,
+              secStatus: 'IDLE',
+              secError: null,
+              marketPrice: jpm
+                ? {
+                    value: jpm.price,
+                    asOf: jpm.asOf,
+                    source: `Yahoo Finance (live delayed quote ${jpm.asOf})`,
+                  }
+                : s.marketPrice,
+              secMeta: s.secMeta
+                ? {
+                    ...s.secMeta,
+                    priceRetrievedAt: new Date().toISOString().slice(0, 10),
+                  }
+                : null,
+            };
+          });
+        } catch (err) {
+          set({
+            secStatus: 'ERROR',
+            secError: err instanceof Error ? err.message : String(err),
           });
         }
       },

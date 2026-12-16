@@ -52,6 +52,20 @@ async function fetchQuote(ticker: string): Promise<SecPrice | null> {
   }
 }
 
+/** Fetch latest market quotes for all universe companies via the /yahoo proxy. */
+export async function fetchLiveQuotes(): Promise<SecPrice[]> {
+  const prices: SecPrice[] = [];
+  for (const c of SEC_COMPANIES) {
+    const p = await fetchQuote(c.ticker);
+    if (p) prices.push(p);
+    await sleep(150);
+  }
+  if (prices.length === 0) {
+    throw new Error('Live quote feed unavailable (requires dev proxy /yahoo or network access)');
+  }
+  return prices;
+}
+
 /** Fetch every universe company's facts and rebuild the snapshot live. */
 export async function fetchLiveSnapshot(): Promise<SecSnapshot> {
   const extractions: ExtractionResult[] = [];

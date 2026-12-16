@@ -40,8 +40,8 @@ import type { Model, ResolvedPeriod } from '../../engine/dataset';
 /* Static company profile                                              */
 /* ------------------------------------------------------------------ */
 
-const COMPANY_DESCRIPTION =
-  'JPMorgan Chase & Co. is a diversified bank holding company whose businesses include consumer and community banking, investment banking and markets, and asset and wealth management, alongside a corporate segment. It serves consumers, small businesses, corporations, financial institutions and institutional investors across geographies. All figures in this terminal are demonstration values unless explicitly marked as imported.';
+const COMPANY_DESCRIPTION_BASE =
+  'JPMorgan Chase & Co. is a diversified bank holding company whose businesses include consumer and community banking, investment banking and markets, and asset and wealth management, alongside a corporate segment. It serves consumers, small businesses, corporations, financial institutions and institutional investors across geographies.';
 
 const COMPANY_FIELDS: [string, string][] = [
   ['Company', 'JPMorgan Chase & Co.'],
@@ -62,7 +62,8 @@ const KPI_DEFS = {
   assets: 'Sum of all balance-sheet assets net of the allowance for credit losses.',
 } as const;
 
-const CHART_FOOTER = 'Demo dataset (synthetic) — not reported results · see Data Sources.';
+const DEMO_CHART_FOOTER = 'Demo dataset (synthetic) — not reported results · see Data Sources.';
+const SEC_CHART_FOOTER = 'SEC EDGAR XBRL (CIK 0000019617) · see Data Sources.';
 
 /* ------------------------------------------------------------------ */
 /* Series helpers                                                      */
@@ -144,13 +145,14 @@ function resolveFocus(model: Model, selected: FiscalPeriod): Focus {
 /** Provenance for a KPI value: explicit input classification when available. */
 function provenanceOf(
   r: ResolvedPeriod,
-  inputId?: string,
+  inputId: string | undefined,
+  dataSource: 'DEMO' | 'SEC',
 ): { classification: DataClassification; source: string } {
   const explicit = inputId ? r.classifications[inputId] : undefined;
   const classification: DataClassification =
     explicit ??
     (periodType(r.period) === 'FORECAST' ? 'FORECAST' : r.isDemo ? 'DEMONSTRATION' : 'MODEL_CALCULATED');
-  const source = r.isDemo ? 'Demo dataset' : 'Imported';
+  const source = r.isDemo ? 'Demo dataset' : dataSource === 'SEC' ? 'SEC EDGAR' : 'Imported';
   return { classification, source };
 }
 
@@ -333,7 +335,12 @@ export default function OverviewPage() {
         description="Static profile of the covered issuer. Financial figures are model output, not this profile."
         className="lg:col-span-2"
       >
-        <p className="text-[12px] leading-relaxed text-terminal-muted">{COMPANY_DESCRIPTION}</p>
+        <p className="text-[12px] leading-relaxed text-terminal-muted">
+          {COMPANY_DESCRIPTION_BASE}{' '}
+          {dataSource === 'SEC'
+            ? 'Historical figures are sourced from SEC EDGAR XBRL filings (CIK 0000019617).'
+            : 'All figures in this terminal are demonstration values unless explicitly marked as imported.'}
+        </p>
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 mt-3">
           {COMPANY_FIELDS.map(([k, v]) => (
             <div key={k} className="min-w-0">
@@ -468,7 +475,7 @@ export default function OverviewPage() {
             >
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2">
                 {kpis.map((k) => {
-                  const prov = provenanceOf(cur, k.inputId);
+                  const prov = provenanceOf(cur, k.inputId, dataSource);
                   return (
                     <KpiCard
                       key={k.label}
@@ -494,7 +501,7 @@ export default function OverviewPage() {
                 description="GAAP total net revenue by fiscal year: net interest income plus total noninterest revenue. FY2026E is an estimate (9M actual + assumed Q4)."
                 meta="USD m"
                 actions={<RangeToggle range={range} onChange={setRange} />}
-                footer={CHART_FOOTER}
+                footer={dataSource === 'SEC' ? SEC_CHART_FOOTER : DEMO_CHART_FOOTER}
               >
                 <ResponsiveContainer width="100%" height={210}>
                   <BarChart data={chartData.rev} margin={{ top: 12, right: 8, left: 4, bottom: 0 }}>
@@ -515,7 +522,7 @@ export default function OverviewPage() {
                 description="Net income after tax and credit provisions, before preferred dividends."
                 meta="USD m"
                 actions={<RangeToggle range={range} onChange={setRange} />}
-                footer={CHART_FOOTER}
+                footer={dataSource === 'SEC' ? SEC_CHART_FOOTER : DEMO_CHART_FOOTER}
               >
                 <ResponsiveContainer width="100%" height={210}>
                   <BarChart data={chartData.ni} margin={{ top: 12, right: 8, left: 4, bottom: 0 }}>
@@ -536,7 +543,7 @@ export default function OverviewPage() {
                 description="Net income applicable to common shareholders ÷ diluted weighted-average shares."
                 meta="USD / share"
                 actions={<RangeToggle range={range} onChange={setRange} />}
-                footer={CHART_FOOTER}
+                footer={dataSource === 'SEC' ? SEC_CHART_FOOTER : DEMO_CHART_FOOTER}
               >
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={chartData.eps} margin={{ top: 18, right: 10, left: 4, bottom: 0 }}>
@@ -586,7 +593,7 @@ export default function OverviewPage() {
                 description="Return on equity = net income to common ÷ average common equity (engine). ROTCE = net income to common ÷ average tangible common equity; the first period uses period-end TCE."
                 meta="%"
                 actions={<RangeToggle range={range} onChange={setRange} />}
-                footer={CHART_FOOTER}
+                footer={dataSource === 'SEC' ? SEC_CHART_FOOTER : DEMO_CHART_FOOTER}
               >
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={chartData.roe} margin={{ top: 12, right: 10, left: 4, bottom: 0 }}>
@@ -623,7 +630,7 @@ export default function OverviewPage() {
                 description="Interest income less interest expense per fiscal year."
                 meta="USD m"
                 actions={<RangeToggle range={range} onChange={setRange} />}
-                footer={CHART_FOOTER}
+                footer={dataSource === 'SEC' ? SEC_CHART_FOOTER : DEMO_CHART_FOOTER}
               >
                 <ResponsiveContainer width="100%" height={210}>
                   <LineChart data={chartData.nii} margin={{ top: 12, right: 10, left: 4, bottom: 0 }}>
@@ -661,7 +668,7 @@ export default function OverviewPage() {
                 description="Period-end total loans and total customer deposits."
                 meta="USD m"
                 actions={<RangeToggle range={range} onChange={setRange} />}
-                footer={CHART_FOOTER}
+                footer={dataSource === 'SEC' ? SEC_CHART_FOOTER : DEMO_CHART_FOOTER}
               >
                 <ResponsiveContainer width="100%" height={210}>
                   <BarChart data={chartData.ld} margin={{ top: 12, right: 8, left: 4, bottom: 0 }}>
@@ -682,7 +689,7 @@ export default function OverviewPage() {
                 description="Common Equity Tier 1 capital ÷ risk-weighted assets (regulatory basis)."
                 meta="%"
                 actions={<RangeToggle range={range} onChange={setRange} />}
-                footer={CHART_FOOTER}
+                footer={dataSource === 'SEC' ? SEC_CHART_FOOTER : DEMO_CHART_FOOTER}
                 className="xl:col-span-2"
               >
                 <ResponsiveContainer width="100%" height={200}>
