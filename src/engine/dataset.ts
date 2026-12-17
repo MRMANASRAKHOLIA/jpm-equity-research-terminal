@@ -133,6 +133,7 @@ function resolveInputs(
   period: FiscalPeriod,
   demo: DemoDataset,
   observations: FinancialObservationLike[],
+  opts?: { strict?: boolean },
 ): { inputs: PeriodInputs; classifications: Record<string, DataClassification>; overrides: string[] } {
   const base = demo.byPeriod.get(period);
   if (!base) {
@@ -151,13 +152,27 @@ function resolveInputs(
       o.periodBasis !== 'YTD_9M' &&
       (o.ticker == null || o.ticker === 'JPM'),
   );
+  const observed = new Set<string>();
   for (const o of periodObs) {
     if ((INPUT_KEYS as string[]).includes(o.metricId) && o.value != null) {
       (inputs as unknown as Record<string, number>)[o.metricId] = o.value;
       classifications[o.metricId] = o.classification;
       overrides.push(o.metricId);
+      observed.add(o.metricId);
     } else {
       classifications[o.metricId] = o.classification;
+    }
+  }
+
+  // Real-data mode is strict: any statement input the source did not observe
+  // for this period becomes an unavailable (NOT_TAGGED, zero placeholder)
+  // instead of silently inheriting the demonstration base value.
+  if (opts?.strict) {
+    for (const key of INPUT_KEYS) {
+      if (!observed.has(key)) {
+        (inputs as unknown as Record<string, number>)[key] = 0;
+        classifications[key] = 'NOT_TAGGED';
+      }
     }
   }
 
@@ -214,7 +229,9 @@ export function buildModel(params: BuildModelParams): Model {
 
   for (const period of historicalPeriods) {
     try {
-      const { inputs, classifications, overrides } = resolveInputs(period, demo, observations);
+      const { inputs, classifications, overrides } = resolveInputs(period, demo, observations, {
+        strict: dataSource === 'SEC',
+      });
       const prevPeriod = previousPeriodOf(period, demo);
       const prevInputs = prevPeriod ? resolved[prevPeriod]?.inputs : undefined;
       // Tangible equity/TBVPS need both goodwill and intangibles: when the
@@ -222,7 +239,7 @@ export function buildModel(params: BuildModelParams): Model {
       // figure that overstates the tangible buffer.
       const intangiblesComplete =
         classifications['goodwill'] !== 'NOT_TAGGED' && classifications['intangibleAssets'] !== 'NOT_TAGGED';
-      const derived = derivePeriod(inputs, prevInputs, { intangiblesComplete });
+      const derived = derivePeriod(inputs, prevInputs, { intangiblesComplete, classifications });
       const base = demo.byPeriod.get(period);
       resolved[period] = {
         period,
@@ -248,27 +265,28 @@ export function buildModel(params: BuildModelParams): Model {
   const baseForForecast: FiscalPeriod = (['FY2026E', 'FY2025'] as FiscalPeriod[]).find((p) => resolved[p]) ?? 'FY2025';
   const baseResolved = resolved[baseForForecast];
   if (baseResolved) {
+    // Inputs the source never exposed stay unavailable in the forecast
+    // instead of being re-labelled as a model forecast of zero.
+    const forecastClassifications: Record<string, DataClassification> = {};
+    for (const key of INPUT_KEYS) {
+      forecastClassifications[key] =
+        baseResolved.classifications[key as string] === 'NOT_TAGGED' ? 'NOT_TAGGED' : 'FORECAST';
+    }
     try {
       const forecast = runForecast(baseResolved.inputs, assumptions, {
         ...options,
         intangiblesComplete:
           baseResolved.classifications['goodwill'] !== 'NOT_TAGGED' &&
           baseResolved.classifications['intangibleAssets'] !== 'NOT_TAGGED',
+        classifications: forecastClassifications,
       });
       for (const yr of forecast.years) {
-        const classifications: Record<string, DataClassification> = {};
-        for (const key of INPUT_KEYS) {
-          // Inputs the source never exposed stay unavailable in the forecast
-          // instead of being re-labelled as a model forecast of zero.
-          classifications[key] =
-            baseResolved.classifications[key as string] === 'NOT_TAGGED' ? 'NOT_TAGGED' : 'FORECAST';
-        }
         resolved[yr.period] = {
           period: yr.period,
           inputs: yr.inputs,
           derived: yr.derived,
           segments: dataSource === 'SEC' ? undefined : buildForecastSegments(yr),
-          classifications,
+          classifications: { ...forecastClassifications },
           overrides: [],
           isDemo: false,
         };

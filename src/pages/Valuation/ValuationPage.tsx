@@ -21,7 +21,8 @@ import EmptyState from '../../components/ui/EmptyState';
 import AssumptionInput from '../../components/ui/AssumptionInput';
 import { InfoDot } from '../../components/ui/Tooltip';
 import { useFormat, useModel } from '../../store/useModel';
-import { useStore, type PeerEntry, type ValuationWeights } from '../../store/useStore';
+import { useStore, selectMergedPeers, type PeerEntry, type ValuationWeights } from '../../store/useStore';
+import { useShallow } from 'zustand/react/shallow';
 import { computeDdm } from '../../engine/dividendDiscount';
 import { computeResidualIncome } from '../../engine/residualIncome';
 import {
@@ -116,9 +117,10 @@ export default function ValuationPage() {
   const setScenarioParam = useStore((s) => s.setScenarioParam);
   const valuationMethod = useStore((s) => s.valuationMethod);
   const setValuationMethod = useStore((s) => s.setValuationMethod);
-  const peers = useStore((s) => s.peers);
+  const peers = useStore(useShallow(selectMergedPeers));
   const includedPeers = useStore((s) => s.includedPeers);
   const marketPrice = useStore((s) => s.marketPrice);
+  const dataSource = useStore((s) => s.dataSource);
   const setMarketPrice = useStore((s) => s.setMarketPrice);
   const weights = useStore((s) => s.valuationWeights);
   const setValuationWeights = useStore((s) => s.setValuationWeights);
@@ -908,8 +910,12 @@ export default function ValuationPage() {
       <div className="px-4 py-3 border-t border-terminal-border text-[10px] text-terminal-dim leading-relaxed">
         <span className="text-terminal-orange">NOTICE — </span>
         Valuation outputs on this page are model estimates, not price targets. Dividend discount and residual-income
-        results are produced from editable assumptions and demonstration data; relative valuation reflects only
-        user-imported peer figures and is unavailable until peers are imported. {DISCLAIMER}
+        results are produced from editable assumptions applied to{' '}
+        {dataSource === 'SEC' ? 'SEC filing data' : 'demonstration data'}; relative valuation reflects{' '}
+        {dataSource === 'SEC'
+          ? "peer fundamentals drawn from each peer's own SEC EDGAR filings (overridden by any user-imported peer edits) and JPM's own filing-based per-share metrics"
+          : 'user-imported peer figures and is unavailable until peers are imported'}
+        . {DISCLAIMER}
       </div>
     </div>
   );

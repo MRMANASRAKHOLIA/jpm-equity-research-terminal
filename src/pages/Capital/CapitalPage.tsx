@@ -720,6 +720,7 @@ function CapitalSection({ model, periods }: SectionProps) {
 /* ------------------------------------------------------------------ */
 
 function LiquiditySection({ model, periods }: SectionProps) {
+  const dataSource = useStore((s) => s.dataSource);
   const lcrValues = buildComputed(periods, model, (rp) => {
     const lcr = inputOrNull(rp, 'liquidityCoverageRatio');
     return lcr == null ? null : lcr / 100;
@@ -807,12 +808,17 @@ function LiquiditySection({ model, periods }: SectionProps) {
 
       <Panel title="LCR / HQLA detail" description="Disclosure about the depth of available liquidity data.">
         <EmptyState
-          title="HQLA detail not available — import required"
-          message="Only the headline liquidity coverage ratio is present in the loaded dataset. High-quality liquid asset (HQLA) composition, 30-day net cash outflows, contingent funding and stressed outflow detail require imported data — import via Settings → Data to display them. No HQLA breakdown is estimated or shown here."
+          title={dataSource === 'SEC' ? 'HQLA detail not available — not in the SEC source' : 'HQLA detail not available — import required'}
+          message={
+            dataSource === 'SEC'
+              ? 'The liquidity coverage ratio, HQLA composition, 30-day net cash outflows, contingent funding and stressed outflow detail are custom regulatory tags that the SEC XBRL companyfacts API does not expose. Nothing is estimated — every one of these rows renders as an em dash with a NO DATA badge. Import your own figures via Settings → Data to display them.'
+              : 'Only the headline liquidity coverage ratio is present in the loaded dataset. High-quality liquid asset (HQLA) composition, 30-day net cash outflows, contingent funding and stressed outflow detail require imported data — import via Settings → Data to display them. No HQLA breakdown is estimated or shown here.'
+          }
         />
         <p className="text-[10px] text-terminal-dim mt-3 border-t border-terminal-border pt-2">
-          LCR and leverage figures are demonstration values unless replaced by user-imported observations; they are not
-          reported regulatory disclosures for JPMorgan Chase &amp; Co.
+          {dataSource === 'SEC'
+            ? 'LCR and leverage figures are not exposed by the SEC XBRL companyfacts API — they are shown as an em dash with a NO DATA badge, never as a modelled or demonstration value, and are not represented as reported regulatory disclosures for JPMorgan Chase & Co.'
+            : 'LCR and leverage figures are demonstration values unless replaced by user-imported observations; they are not reported regulatory disclosures for JPMorgan Chase & Co.'}
         </p>
       </Panel>
     </>
@@ -826,6 +832,7 @@ function LiquiditySection({ model, periods }: SectionProps) {
 export default function CapitalPage() {
   const model = useModel();
   const periods = model.order;
+  const dataSource = useStore((s) => s.dataSource);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const section = searchParams.get('section') === 'liquidity' ? 'liquidity' : 'capital';
@@ -880,8 +887,10 @@ export default function CapitalPage() {
       </div>
 
       <footer className="px-4 pb-2 text-[10px] text-terminal-dim leading-relaxed">
-        {DISCLAIMER} Regulatory capital, liquidity and tangible-equity figures are demonstration values unless
-        replaced by user-imported observations; requirements and headroom inputs are user-supplied and unverified.
+        {DISCLAIMER}{' '}
+        {dataSource === 'SEC'
+          ? 'Regulatory capital (CET1, tier 1, total capital, leverage) and liquidity (LCR) figures are not exposed by the SEC XBRL companyfacts API and render as an em dash with a NO DATA badge — they are never substituted with a modelled value; requirements and headroom inputs are user-supplied and unverified.'
+          : 'Regulatory capital, liquidity and tangible-equity figures are demonstration values unless replaced by user-imported observations; requirements and headroom inputs are user-supplied and unverified.'}
       </footer>
     </div>
   );

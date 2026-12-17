@@ -784,7 +784,11 @@ export default function ForecastPage() {
                       ? 'MODEL_CALCULATED'
                       : 'FORECAST') as DataClassification
                   }
-                  sourceNote="FY2026E built from nine-month actuals + estimated Q4 (demonstration data); FY2027E–FY2031E are model forecasts from the editable assumptions on this page."
+                  sourceNote={
+                    dataSource === 'SEC'
+                      ? 'FY2026E built from nine-month 2026 actuals filed with the Q3 10-Q plus a modelled Q4 (SEC EDGAR XBRL, MODEL_CALCULATED with per-figure formulas); FY2027E–FY2031E are model forecasts from the editable assumptions on this page.'
+                      : 'FY2026E built from nine-month actuals + estimated Q4 (demonstration data); FY2027E–FY2031E are model forecasts from the editable assumptions on this page.'
+                  }
                 />
               ) : (
                 <EmptyState

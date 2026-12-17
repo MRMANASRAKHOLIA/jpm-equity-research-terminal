@@ -1046,6 +1046,7 @@ function isSectionId(v: string | null): v is SectionId {
 export default function BankingAnalysisPage() {
   const model = useModel();
   const periods = model.order;
+  const dataSource = useStore((s) => s.dataSource);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const rawSection = searchParams.get('section');
@@ -1097,8 +1098,10 @@ export default function BankingAnalysisPage() {
       </div>
 
       <footer className="px-4 pb-2 text-[10px] text-terminal-dim leading-relaxed">
-        {DISCLAIMER} Figures are USD millions unless stated; demonstration values are synthetic and not reported
-        JPMorgan Chase &amp; Co. results.
+        {DISCLAIMER} Figures are USD millions unless stated;{' '}
+        {dataSource === 'SEC'
+          ? 'annual figures come from SEC EDGAR XBRL filings, rows the source does not expose render as an em dash (NO DATA), and forecast years are model output.'
+          : 'demonstration values are synthetic and not reported JPMorgan Chase & Co. results.'}
       </footer>
     </div>
   );

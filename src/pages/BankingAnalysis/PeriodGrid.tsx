@@ -83,7 +83,7 @@ export default function PeriodGrid({ periods, rows, minWidth = 760 }: PeriodGrid
                   <span className="flex items-center gap-1.5">
                     <span
                       className="num text-terminal-dim w-3 shrink-0"
-                      title={r.kind === 'formula' ? 'Calculated by the engine' : 'Input value (imported / demonstration)'}
+                      title={r.kind === 'formula' ? 'Calculated by the engine' : 'Input value — sourced exactly as the classification badge states'}
                     >
                       {r.kind === 'formula' ? 'ƒ' : '•'}
                     </span>

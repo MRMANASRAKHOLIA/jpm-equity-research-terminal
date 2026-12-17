@@ -123,6 +123,26 @@ describe('Model builder', () => {
     const bLoans = b.resolved['FY2031E'].inputs.loans;
     expect(bLoans).toBeGreaterThan(aLoans);
   });
+
+  it('never inherits demonstration values in SEC mode for unobserved inputs', () => {
+    // Real-data mode must be strict: an input with no SEC observation is
+    // unavailable (NOT_TAGGED placeholder), never the demo base figure.
+    const demoLoans = DEMO_DATASET.byPeriod.get('FY2025')!.inputs.loans;
+    const model = buildModel({
+      observations: [{ metricId: 'deposits', period: 'FY2025', value: 2_600_000, classification: 'REPORTED_ACTUAL' }],
+      assumptions: DEFAULT_ASSUMPTIONS,
+      dataSource: 'SEC',
+    });
+    const rp = model.resolved['FY2025'];
+    expect(rp.inputs.loans).toBe(0);
+    expect(rp.classifications['loans']).toBe('NOT_TAGGED');
+    expect(rp.inputs.loans).not.toBe(demoLoans);
+    // The observed input still comes through.
+    expect(rp.inputs.deposits).toBe(2_600_000);
+    expect(rp.classifications['deposits']).toBe('REPORTED_ACTUAL');
+    // And nothing in the period is still labelled as demonstration data.
+    expect(Object.values(rp.classifications)).not.toContain('DEMONSTRATION');
+  });
 });
 
 describe('Forecast engine', () => {

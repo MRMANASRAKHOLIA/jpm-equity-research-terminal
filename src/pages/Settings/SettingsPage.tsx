@@ -857,8 +857,9 @@ export default function SettingsPage() {
             <FeedbackLine feedback={manualFeedback} />
           </div>
           <p className="text-[10px] text-terminal-dim mt-2">
-            Manual entries are stored as JPM observations with verification USER_ATTESTED and override demonstration
-            values for the same metric/period.
+            Manual entries are stored as JPM observations with verification USER_ATTESTED and override the underlying
+            source values (SEC filing facts in real-data mode, demonstration values otherwise) for the same
+            metric/period.
           </p>
         </Panel>
 

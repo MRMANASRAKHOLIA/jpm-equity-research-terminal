@@ -182,6 +182,14 @@ interface TerminalState {
 
 const initialReport = (): ReportSection[] => REPORT_SECTIONS.map((s) => ({ ...s }));
 
+/**
+ * Peer universe for display/computation: in SEC mode the bundled filing-based
+ * peers are the base and any user-edited peer entry wins over them; in
+ * demonstration mode only user entries exist.
+ */
+export const selectMergedPeers = (s: TerminalState): Record<string, PeerEntry> =>
+  s.dataSource === 'SEC' ? { ...s.secPeers, ...s.peers } : s.peers;
+
 export const useStore = create<TerminalState>()(
   persist(
     (set, get) => ({

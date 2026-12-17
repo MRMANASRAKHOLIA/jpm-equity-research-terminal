@@ -24,7 +24,8 @@ import ChartCard from '../../components/charts/ChartCard';
 import { AXIS_PROPS, CHART_COLORS, GRID_PROPS, TOOLTIP_PROPS } from '../../components/charts/chartTheme';
 import SortableTable, { type Column } from '../../components/tables/SortableTable';
 import { useFormat, useModel } from '../../store/useModel';
-import { useStore, type PeerEntry } from '../../store/useStore';
+import { useStore, selectMergedPeers, type PeerEntry } from '../../store/useStore';
+import { useShallow } from 'zustand/react/shallow';
 import { computeMultiple } from '../../engine/relativeValuation';
 import { computeRotce } from '../../engine/incomeStatement';
 import { computeGrowth } from '../../engine/bankingMetrics';
@@ -131,9 +132,9 @@ export default function PeersPage() {
   const f = useFormat();
 
   const marketPrice = useStore((s) => s.marketPrice);
+  const dataSource = useStore((s) => s.dataSource);
   const selectedPeriod = useStore((s) => s.selectedPeriod);
-  const peers = useStore((s) => s.peers);
-  const secPeers = useStore((s) => s.secPeers);
+  const peers = useStore(useShallow(selectMergedPeers));
   const includedPeers = useStore((s) => s.includedPeers);
   const togglePeer = useStore((s) => s.togglePeer);
   const upsertPeer = useStore((s) => s.upsertPeer);
@@ -182,7 +183,7 @@ export default function PeersPage() {
   };
 
   /* ---------------- Peer rows (SEC snapshot, overridden by user imports) --- */
-  const peerRows: PeerRow[] = PEER_UNIVERSE.map((u) => peers[u.ticker] ?? secPeers[u.ticker])
+  const peerRows: PeerRow[] = PEER_UNIVERSE.map((u) => peers[u.ticker])
     .filter((p): p is PeerEntry => p != null)
     .map((p) => ({
       ticker: p.ticker,
@@ -877,8 +878,10 @@ export default function PeersPage() {
       </div>
 
       <footer className="px-4 py-3 border-t border-terminal-border text-[10px] text-terminal-dim leading-relaxed">
-        Peer figures are user-imported and unverified unless a source is labelled; JPM figures are computed from this
-        model and demonstration data. No live market data provider is connected in this build. {DISCLAIMER}
+        {dataSource === 'SEC'
+          ? 'Peer fundamentals (BAC, C, WFC, GS, MS) are computed from each bank’s own SEC EDGAR XBRL filings; JPMorgan figures are computed from this model on SEC filing data. Market prices are delayed end-of-day quotes from a free public feed — not intraday, not a consolidated tape, and not a live market data provider connection.'
+          : 'Peer figures are user-imported and unverified unless a source is labelled; JPM figures are computed from this model and demonstration data. No live market data provider is connected in this build.'}{' '}
+        {DISCLAIMER}
       </footer>
     </div>
   );

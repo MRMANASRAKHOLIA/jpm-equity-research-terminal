@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '../../components/ui/PageHeader';
-import { REPORT_SECTIONS, useStore } from '../../store/useStore';
+import { REPORT_SECTIONS, selectMergedPeers, useStore } from '../../store/useStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useFormat, useModel } from '../../store/useModel';
 import { DISCLAIMER, type FiscalPeriod, type StatementRow } from '../../types';
 import { SOURCE_LIBRARY } from '../../data/sources';
@@ -74,10 +75,12 @@ export default function ResearchPage() {
   const scenarios = useStore((s) => s.scenarios);
   const activeScenario = useStore((s) => s.activeScenario);
   const assumptions = useStore((s) => s.assumptions);
-  const peers = useStore((s) => s.peers);
+  const peers = useStore(useShallow(selectMergedPeers));
   const includedPeers = useStore((s) => s.includedPeers);
   const marketPrice = useStore((s) => s.marketPrice.value);
+  const dataSource = useStore((s) => s.dataSource);
   const observations = useStore((s) => s.observations);
+  const secObservations = useStore((s) => s.secObservations);
 
   const model = useModel();
   const fmt = useFormat();
@@ -148,8 +151,10 @@ export default function ResearchPage() {
       includedPeers,
       marketPrice,
       observations,
+      secObservations,
+      dataSource,
     }),
-    [model, fmt, scenarios, activeScenario, assumptions, peers, includedPeers, marketPrice, observations],
+    [model, fmt, scenarios, activeScenario, assumptions, peers, includedPeers, marketPrice, observations, secObservations, dataSource],
   );
 
   const insertSnapshot = useCallback(
@@ -369,8 +374,10 @@ export default function ResearchPage() {
           })}
 
           <footer className="text-[11px] text-terminal-dim leading-relaxed border border-terminal-border p-3 no-print">
-            {DISCLAIMER} Figures shown in data snapshots are model outputs (demonstration, imported or forecast) and are
-            labelled as such elsewhere in the terminal.
+            {DISCLAIMER}{' '}
+            {dataSource === 'SEC'
+              ? 'Figures shown in data snapshots are model outputs computed from SEC EDGAR filing observations, user-imported records or forecast assumptions, and are labelled with their classification elsewhere in the terminal.'
+              : 'Figures shown in data snapshots are model outputs (demonstration, imported or forecast) and are labelled as such elsewhere in the terminal.'}
           </footer>
         </div>
       </div>

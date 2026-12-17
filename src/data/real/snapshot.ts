@@ -58,8 +58,13 @@ const valueOf = (
   metricId: string,
   period: FiscalPeriod,
   basis: 'FULL_YEAR' | 'YTD_9M' = 'FULL_YEAR',
-): number | undefined =>
-  r.metrics.find((m) => m.metricId === metricId && m.period === period && m.periodBasis === basis)?.value ?? undefined;
+): number | undefined => {
+  const m = r.metrics.find((m) => m.metricId === metricId && m.period === period && m.periodBasis === basis);
+  // NOT_TAGGED is a zero placeholder, never a reported value: treating it as
+  // one would fabricate peer book values (e.g. intangibles = 0 → wrong P/TBV).
+  if (!m || m.classification === 'NOT_TAGGED') return undefined;
+  return m.value ?? undefined;
+};
 
 const finite = (v: number | undefined): number | null => (v != null && Number.isFinite(v) ? v : null);
 

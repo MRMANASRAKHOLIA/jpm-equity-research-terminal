@@ -10,7 +10,7 @@ import { computeIncomeStatement, totalNoninterestRevenue, type IncomeInputs } fr
 import { computeBalanceSheet, computeCashFlow, type BalanceSheetInputs } from './balanceSheet';
 import { computeNcoRate, computeAllowanceCoverage } from './creditRisk';
 import { computeCet1Ratio, computeTbvps } from './capital';
-import type { ForecastAssumptions, FiscalPeriod, SegmentRow } from '../types';
+import type { DataClassification, ForecastAssumptions, FiscalPeriod, SegmentRow } from '../types';
 
 /* ------------------------------------------------------------------ */
 /* Raw period inputs (the single source of truth per period)           */
@@ -191,12 +191,20 @@ function toBalanceInputs(p: PeriodInputs): BalanceSheetInputs {
  * `intangiblesComplete` is false when goodwill or other intangibles are
  * NOT_TAGGED for the period: tangible common equity and TBVPS are then null
  * instead of a figure computed without the intangible deduction.
+ *
+ * `classifications` (per input key) nulls out every derived ratio whose
+ * inputs the source never tagged — a NOT_TAGGED placeholder is a zero that
+ * must never surface as a reported-looking ratio (0.00% NCO, 0.00% NPL…).
  */
 export function derivePeriod(
   p: PeriodInputs,
   previous?: PeriodInputs,
-  opts?: { intangiblesComplete?: boolean },
+  opts?: {
+    intangiblesComplete?: boolean;
+    classifications?: Record<string, DataClassification>;
+  },
 ): DerivedStatements {
+  const nt = (key: string) => opts?.classifications?.[key] === 'NOT_TAGGED';
   const income = computeIncomeStatement(toIncomeInputs(p));
   const balance = computeBalanceSheet(toBalanceInputs(p));
   if (opts?.intangiblesComplete === false) balance.tangibleCommonEquity = null;
@@ -222,12 +230,19 @@ export function derivePeriod(
       : null;
   const bookValuePerShare =
     p.commonSharesOutstanding > 0 ? balance.commonEquity / p.commonSharesOutstanding : null;
-  const cet1Ratio = computeCet1Ratio(p.cet1Capital, p.riskWeightedAssets);
-  const ncoRate = computeNcoRate(p.grossChargeOffs - p.recoveries, p.averageLoans);
-  const nplRatio = p.loans > 0 ? p.nonperformingLoans / p.loans : null;
-  const allowanceCoverage = computeAllowanceCoverage(p.allowanceForCreditLosses, p.loans);
+  const cet1Ratio =
+    nt('cet1Capital') || nt('riskWeightedAssets') ? null : computeCet1Ratio(p.cet1Capital, p.riskWeightedAssets);
+  const ncoRate =
+    nt('grossChargeOffs') || nt('recoveries') || nt('averageLoans')
+      ? null
+      : computeNcoRate(p.grossChargeOffs - p.recoveries, p.averageLoans);
+  const nplRatio = nt('nonperformingLoans') ? null : p.loans > 0 ? p.nonperformingLoans / p.loans : null;
+  const allowanceCoverage =
+    nt('allowanceForCreditLosses') || nt('loans') ? null : computeAllowanceCoverage(p.allowanceForCreditLosses, p.loans);
   const netYield =
-    p.averageInterestEarningAssets > 0 ? (netInterestIncome / p.averageInterestEarningAssets) : null;
+    nt('averageInterestEarningAssets') || p.averageInterestEarningAssets <= 0
+      ? null
+      : netInterestIncome / p.averageInterestEarningAssets;
   const averageCommonEquity = previous
     ? (balance.commonEquity + computeBalanceSheet(toBalanceInputs(previous)).commonEquity) / 2
     : balance.commonEquity;
@@ -352,6 +367,12 @@ export interface ForecastOptions {
    * computed without the intangible deduction. Defaults to true.
    */
   intangiblesComplete?: boolean;
+  /**
+   * Per-input classifications of the base period (NOT_TAGGED keys inherited
+   * by the forecast): derived ratios built from those inputs stay null in the
+   * forecast years instead of turning a missing fact into a 0.00% ratio.
+   */
+  classifications?: Record<string, DataClassification>;
 }
 
 export interface ForecastYearResult {
@@ -590,7 +611,10 @@ export function runForecast(
     next.changesInOperatingAssetsAndLiabilities = prev.changesInOperatingAssetsAndLiabilities;
     next.securitiesPurchasesAndSales = prev.securitiesPurchasesAndSales;
 
-    const derived = derivePeriod(next, prev, { intangiblesComplete: options.intangiblesComplete });
+    const derived = derivePeriod(next, prev, {
+      intangiblesComplete: options.intangiblesComplete,
+      classifications: options.classifications,
+    });
     // Cross-check: implied NIM = asset yield − funding cost × (avg IBL / avg IEA).
     const fundingLeverage =
       next.averageInterestEarningAssets > 0

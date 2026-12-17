@@ -8,6 +8,7 @@
 
 import type { useFormat } from '../../store/useModel';
 import type { Model } from '../../engine/dataset';
+import { inputOrNull } from '../../engine/dataset';
 import type {
   FinancialObservation,
   ForecastAssumptions,
@@ -38,6 +39,10 @@ export interface SnapshotCtx {
   includedPeers: string[];
   marketPrice: number | null;
   observations: FinancialObservation[];
+  /** SEC filing observations (present in real-data mode). */
+  secObservations?: FinancialObservation[];
+  /** Active data source, for provenance wording. */
+  dataSource?: 'DEMO' | 'SEC';
 }
 
 /** DDM + residual-income cross-check using the active scenario's Ke / g. */
@@ -222,9 +227,9 @@ export function buildSectionSnapshot(sectionId: string, ctx: SnapshotCtx): Snaps
         { label: 'Net charge-off rate FY2025', value: fmt.pct(fy25.derived.ncoRate) },
         { label: 'NPL ratio FY2025', value: fmt.pct(fy25.derived.nplRatio) },
         { label: 'Allowance / loans FY2025', value: fmt.pct(fy25.derived.allowanceCoverage) },
-        { label: 'Provision for credit losses FY2025', value: fmt.num(fy25.inputs.provisionForCreditLosses) },
-        { label: 'Gross charge-offs FY2025', value: fmt.num(fy25.inputs.grossChargeOffs) },
-        { label: 'Recoveries FY2025', value: fmt.num(fy25.inputs.recoveries) },
+        { label: 'Provision for credit losses FY2025', value: fmt.num(inputOrNull(fy25, 'provisionForCreditLosses')) },
+        { label: 'Gross charge-offs FY2025', value: fmt.num(inputOrNull(fy25, 'grossChargeOffs')) },
+        { label: 'Recoveries FY2025', value: fmt.num(inputOrNull(fy25, 'recoveries')) },
       ];
 
     case 'capital':
@@ -232,11 +237,14 @@ export function buildSectionSnapshot(sectionId: string, ctx: SnapshotCtx): Snaps
         { label: 'CET1 ratio FY2025', value: fmt.pct(fy25.derived.cet1Ratio) },
         { label: 'Tangible book value per share FY2025', value: fmt.usd(fy25.derived.tbvps) },
         { label: 'Book value per share FY2025', value: fmt.usd(fy25.derived.bookValuePerShare) },
-        { label: 'CET1 capital FY2025', value: fmt.num(fy25.inputs.cet1Capital) },
-        { label: 'Risk-weighted assets FY2025', value: fmt.num(fy25.inputs.riskWeightedAssets) },
+        { label: 'CET1 capital FY2025', value: fmt.num(inputOrNull(fy25, 'cet1Capital')) },
+        { label: 'Risk-weighted assets FY2025', value: fmt.num(inputOrNull(fy25, 'riskWeightedAssets')) },
         {
           label: 'Liquidity coverage ratio FY2025',
-          value: fy25.inputs.liquidityCoverageRatio != null ? fmt.pct(fy25.inputs.liquidityCoverageRatio / 100) : 'not loaded',
+          value: (() => {
+            const lcr = inputOrNull(fy25, 'liquidityCoverageRatio');
+            return lcr != null ? fmt.pct(lcr / 100) : 'not exposed by the SEC source';
+          })(),
         },
       ];
 
@@ -304,13 +312,27 @@ export function buildSectionSnapshot(sectionId: string, ctx: SnapshotCtx): Snaps
     }
 
     case 'sources': {
+      const sec = ctx.secObservations ?? [];
+      const all = ctx.dataSource === 'SEC' ? [...sec, ...ctx.observations] : ctx.observations;
       const sources = new Set(
-        ctx.observations.map((o) => o.source?.sourceName).filter((n): n is string => Boolean(n)),
+        all.map((o) => o.source?.sourceName).filter((n): n is string => Boolean(n)),
       );
       const items: SnapshotItem[] = [
-        { label: 'Imported observations', value: String(ctx.observations.length) },
+        {
+          label: ctx.dataSource === 'SEC' ? 'SEC filing observations' : 'Imported observations',
+          value: ctx.dataSource === 'SEC'
+            ? `${sec.length} filing records (+${ctx.observations.length} user-imported)`
+            : String(ctx.observations.length),
+        },
         { label: 'Distinct cited sources', value: sources.size > 0 ? Array.from(sources).join(' | ') : 'none imported yet' },
-        { label: 'FY2025 input provenance', value: fy25.isDemo ? 'Demonstration dataset (synthetic)' : 'Imported / user-entered data present' },
+        {
+          label: 'FY2025 input provenance',
+          value: fy25.isDemo
+            ? 'Demonstration dataset (synthetic)'
+            : ctx.dataSource === 'SEC'
+              ? 'SEC EDGAR XBRL companyfacts filings (+ any user-imported overrides)'
+              : 'Imported / user-entered data present',
+        },
       ];
       if (fy25.isDemo) items.push({ label: 'Demonstration notice', value: DEMO_DATA_NOTICE });
       if (last) items.push({ label: 'Latest resolved period', value: last.period });

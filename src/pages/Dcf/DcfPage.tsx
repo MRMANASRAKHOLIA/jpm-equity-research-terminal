@@ -41,6 +41,7 @@ import {
 } from '../../components/charts/chartTheme';
 
 import { useDcfStore } from '../../store/useDcfStore';
+import { useStore } from '../../store/useStore';
 import { useModel, useFormat } from '../../store/useModel';
 import {
   computeDcfValuation,
@@ -145,6 +146,7 @@ const ASSUMPTION_ROWS: AssumptionRow[] = [
 export default function DcfPage() {
   const f = useFormat();
   const model = useModel();
+  const dataSource = useStore((s) => s.dataSource);
   const dcf = useDcfStore();
   const [method, setMethod] = useState<TerminalMethod>(dcf.terminalMethod);
 
@@ -237,8 +239,18 @@ export default function DcfPage() {
     if (!fy25) return;
     const rev = fy25.derived.income.totalNetRevenue;
     dcf.setBaseRevenue(rev);
-    dcf.setBaseRevenueSource('DEMO_DATASET — total net revenue FY2025 (DEMONSTRATION, synthetic; not a reported result)');
-    dcf.setSubjectName('JPMorgan Chase & Co. — illustrative FCFF base (educational only)');
+    dcf.setBaseRevenueSource(
+      fy25.isDemo
+        ? 'DEMO_DATASET — total net revenue FY2025 (DEMONSTRATION, synthetic; not a reported result)'
+        : dataSource === 'SEC'
+          ? 'SEC EDGAR XBRL — JPMorgan Chase FY2025 total net revenue (10-K, GAAP: reported net interest income + reported noninterest income)'
+          : 'Imported observation — FY2025 total net revenue',
+    );
+    dcf.setSubjectName(
+      fy25.isDemo
+        ? 'JPMorgan Chase & Co. — illustrative FCFF base (educational only)'
+        : 'JPMorgan Chase & Co. — FCFF base from sourced FY2025 revenue',
+    );
   };
 
   const exportProjection = () => {
@@ -591,8 +603,17 @@ export default function DcfPage() {
               onChange={(e) => dcf.setBaseRevenueSource(e.target.value)}
               aria-label="Base revenue source reference"
             />
-            <button className="btn mt-2 self-start" onClick={loadDemoBase} title="Load the synthetic demonstration dataset's FY2025 total net revenue as an illustrative base">
-              <FlaskConical size={11} /> Load JPM demo FY2025 revenue
+            <button
+              className="btn mt-2 self-start"
+              onClick={loadDemoBase}
+              title={
+                dataSource === 'SEC'
+                  ? "Load JPMorgan's FY2025 total net revenue from SEC filing data as the DCF base"
+                  : "Load the synthetic demonstration dataset's FY2025 total net revenue as an illustrative base"
+              }
+            >
+              <FlaskConical size={11} />{' '}
+              {dataSource === 'SEC' ? 'Load JPM FY2025 revenue (SEC filings)' : 'Load JPM demo FY2025 revenue'}
             </button>
             {dcf.baseRevenueSource.startsWith('DEMO') && (
               <p className="text-[10px] text-terminal-orange mt-1">

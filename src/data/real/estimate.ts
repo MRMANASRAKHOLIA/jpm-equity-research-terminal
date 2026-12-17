@@ -97,6 +97,10 @@ function index(metrics: ExtractedMetric[], basis: 'FULL_YEAR' | 'YTD_9M'): Map<s
   const out = new Map<string, Map<FiscalPeriod, ExtractedMetric>>();
   for (const m of metrics) {
     if (m.periodBasis !== basis) continue;
+    // NOT_TAGGED rows are zero placeholders, not facts: indexing them would
+    // promote a missing nine-month figure to a modelled zero (and turn the
+    // modelled-Q4 fallback into "prior year − 0").
+    if (m.classification === 'NOT_TAGGED') continue;
     let byPeriod = out.get(m.metricId);
     if (!byPeriod) {
       byPeriod = new Map();
@@ -181,8 +185,10 @@ export function buildEstimateObservations(result: ExtractionResult): FinancialOb
         verification: 'VERIFIED',
         source: sourceFor(ytd26, company.ticker, cik, formula),
       });
-    } else if (fy25 && shape) {
+    } else if (fy25 && fy25.classification !== 'NOT_TAGGED' && shape) {
       // No nine-month fact: hold the prior full year flat, disclosed as such.
+      // A NOT_TAGGED FY2025 placeholder is not a value to hold — it stays
+      // NOT_TAGGED for FY2026E instead of becoming a modelled zero.
       out.push({
         ...base,
         value: fy25.value,

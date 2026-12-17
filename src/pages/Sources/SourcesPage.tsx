@@ -110,6 +110,9 @@ export default function SourcesPage() {
   const observations = useStore((s) => s.observations);
   const removeObservation = useStore((s) => s.removeObservation);
   const clearObservations = useStore((s) => s.clearObservations);
+  const dataSource = useStore((s) => s.dataSource);
+  const secMeta = useStore((s) => s.secMeta);
+  const secObservations = useStore((s) => s.secObservations);
   const pctDecimals = useStore((s) => s.settings.pctDecimals);
 
   /* Source library columns */
@@ -305,6 +308,33 @@ export default function SourcesPage() {
           />
         </Panel>
 
+        {/* Traceability of SEC filing observations */}
+        {dataSource === 'SEC' && secObservations.length > 0 ? (
+          <Panel
+            title="Traceability — SEC filing observations"
+            description="Every observation loaded from SEC EDGAR XBRL companyfacts (JPMorgan full years, nine-month 2026 actuals and the FY2026E estimate), with its filing accession, form and deep link."
+            meta={`${secObservations.length} records · retrieved ${secMeta?.secRetrievedAt ?? '—'}`}
+            actions={
+              <button
+                className="btn"
+                onClick={() => exportObservationsCsv(secObservations)}
+                title="Export all SEC observations with source metadata as CSV"
+              >
+                Export CSV
+              </button>
+            }
+          >
+            <SortableTable
+              columns={observationColumns}
+              rows={secObservations}
+              rowKey={(o) => o.id}
+              defaultSort={{ key: 'period', dir: 'desc' }}
+              dense
+              emptyMessage="No SEC observations."
+            />
+          </Panel>
+        ) : null}
+
         {/* Traceability of imported observations */}
         <Panel
           title="Traceability — imported observations"
@@ -332,7 +362,13 @@ export default function SourcesPage() {
                 className="btn hover:border-terminal-neg hover:text-terminal-neg"
                 disabled={observations.length === 0}
                 onClick={() => {
-                  if (window.confirm('Remove ALL imported observations? Demo data will be shown again for untouched periods.')) {
+                  if (
+                    window.confirm(
+                      dataSource === 'SEC'
+                        ? 'Remove ALL imported observations? Your manual/imported overrides will be discarded and the bundled SEC filing data will be shown again.'
+                        : 'Remove ALL imported observations? Demo data will be shown again for untouched periods.',
+                    )
+                  ) {
                     clearObservations();
                   }
                 }}
@@ -345,7 +381,11 @@ export default function SourcesPage() {
           {observations.length === 0 ? (
             <EmptyState
               title="No imported observations"
-              message="Nothing has been imported yet. Go to Settings → Data Import to load a CSV/XLSX file, or use manual entry. Imported records replace the synthetic demonstration values for the periods they cover."
+              message={
+                dataSource === 'SEC'
+                  ? 'No user-imported observations yet — the terminal is running entirely on the bundled SEC EDGAR filing data. Go to Settings → Data Import to load a CSV/XLSX file, or use manual entry; imported records override the SEC filing values for the periods they cover and are labelled USER_ATTESTED.'
+                  : 'Nothing has been imported yet. Go to Settings → Data Import to load a CSV/XLSX file, or use manual entry. Imported records replace the synthetic demonstration values for the periods they cover.'
+              }
               action={
                 <Link className="btn" to="/settings">
                   Open Settings
@@ -380,17 +420,61 @@ export default function SourcesPage() {
                 </div>
               ))}
             </div>
-            <div className="border border-terminal-orange/50 bg-[#1a1204] demo-stripe p-2.5">
-              <div className="text-[11px] font-semibold uppercase tracking-widest text-terminal-orange mb-1">
-                Demonstration data notice
-              </div>
-              <p className="text-[11px] text-terminal-muted leading-relaxed">{DEMO_DATA_NOTICE}</p>
-              <p className="text-[11px] text-terminal-muted leading-relaxed mt-1">
-                The DEMO banner at the top of the app appears while any period still runs on demonstration values (it
-                can be dismissed for the session; Settings → Display can restore it). To replace demo data, import
-                official figures for the same ticker/period on Settings → Data Import — imported records take
-                precedence over demo values, and every replaced figure then carries its own source chain.
-              </p>
+            <div
+              className={`border p-2.5 ${
+                dataSource === 'SEC'
+                  ? 'border-terminal-green/40 bg-[#04170f]'
+                  : 'border-terminal-orange/50 bg-[#1a1204] demo-stripe'
+              }`}
+            >
+              {dataSource === 'SEC' ? (
+                <>
+                  <div className="text-[11px] font-semibold uppercase tracking-widest text-terminal-green mb-1">
+                    SEC EDGAR data source — active
+                  </div>
+                  <p className="text-[11px] text-terminal-muted leading-relaxed">
+                    Every JPMorgan figure on this terminal is sourced from SEC XBRL companyfacts filings
+                    (annual 10-K and quarterly 10-Q), retrieved{secMeta ? ` ${secMeta.secRetrievedAt}` : ''} and bundled as
+                    snapshot <span className="num">{secMeta?.schema ?? 'jr-terminal-sec-snapshot/v1'}</span>
+                    {secMeta ? ` generated ${secMeta.generatedAt}` : ''}. Companies covered:{' '}
+                    {secMeta?.companies.map((c) => `${c.ticker} (CIK ${c.cik})`).join(', ') ?? '—'}.
+                  </p>
+                  {secMeta && secMeta.priceNote ? (
+                    <p className="text-[11px] text-terminal-muted leading-relaxed mt-1">
+                      Prices: {secMeta.priceNote}
+                      {secMeta.priceRetrievedAt ? ` (retrieved ${secMeta.priceRetrievedAt})` : ''}. Delayed end-of-day
+                      quotes — not intraday, and not a consolidated tape.
+                    </p>
+                  ) : null}
+                  {secMeta && secMeta.notes.length > 0 ? (
+                    <ul className="text-[11px] text-terminal-muted leading-relaxed mt-1 list-disc pl-4">
+                      {secMeta.notes.map((n) => (
+                        <li key={n}>{n}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <p className="text-[11px] text-terminal-muted leading-relaxed mt-1">
+                    Metrics with no tagged fact in the filings (regulatory capital, LCR, average balances, segment splits and
+                    similar custom tags) are shown as an em dash with a NO DATA badge — never a substituted or estimated value.
+                    Use Settings → Data → Refresh from SEC now to re-pull the filings, or Settings → Data Import to add your own
+                    figures.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="text-[11px] font-semibold uppercase tracking-widest text-terminal-orange mb-1">
+                    Demonstration data notice
+                  </div>
+                  <p className="text-[11px] text-terminal-muted leading-relaxed">{DEMO_DATA_NOTICE}</p>
+                  <p className="text-[11px] text-terminal-muted leading-relaxed mt-1">
+                    The DEMO banner at the top of the app appears while any period still runs on demonstration values (it
+                    can be dismissed for the session; Settings → Display can restore it). To replace demo data, switch
+                    Settings → Data source to SEC filings, or import official figures for the same ticker/period on
+                    Settings → Data Import — imported records take precedence over demo values, and every replaced figure
+                    then carries its own source chain.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </Panel>

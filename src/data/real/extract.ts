@@ -181,9 +181,21 @@ interface RuleEval {
   found: Set<string>;
 }
 
+/**
+ * Choose the fact to report for a period.
+ *
+ * Order: filing form (10-K before 10-Q), then the value as originally reported
+ * for its OWN fiscal year (a later filing may restate a comparative figure —
+ * e.g. JPM reclassified deposits between domestic/foreign in the FY2022 10-K,
+ * so the FY2021 split must come from the FY2021 10-K to tie to that year's
+ * reported Deposits total), then the most recent filing among equals.
+ */
 function better(a: RuleHit, b: RuleHit): RuleHit {
   const r = formRank(a.fact.form) - formRank(b.fact.form);
   if (r !== 0) return r < 0 ? a : b;
+  const aOwn = a.fact.fy === Number(a.fact.end.slice(0, 4));
+  const bOwn = b.fact.fy === Number(b.fact.end.slice(0, 4));
+  if (aOwn !== bOwn) return aOwn ? a : b;
   return a.fact.filed >= b.fact.filed ? a : b;
 }
 
@@ -229,50 +241,90 @@ function evaluateRule(facts: CompanyFacts, rule: TagRule): RuleEval {
     for (const f of all) consider(f, tag);
   }
 
-  // Sum additional tags (e.g. AFS + HTM) into periods already selected from a
-  // primary tag. Only facts for the exact same period are added.
-  if (rule.sumTags) {
-    for (const tag of rule.sumTags) {
+  // Sum additional tags (e.g. AFS + HTM, domestic + foreign deposit splits)
+  // into periods already selected from a primary tag.
+  //
+  // Each tag contributes at most ONCE per period: the same fact is repeated in
+  // every later filing's comparative column, and adding it once per occurrence
+  // multiplied the value by the number of filings (this turned JPM's FY2021
+  // foreign interest-bearing deposits into a 5× overstatement). The component
+  // is taken from the same filing as the primary fact where possible, so the
+  // parts tie to one reported statement.
+  const sumTags = rule.sumTags;
+  if (sumTags) {
+    /** periodKey → tag → the single fact allowed to represent that pair. */
+    const chosen = new Map<string, Map<string, Fact>>();
+    for (const tag of sumTags) {
       const all = unitsOf(rule, facts, tag);
       if (all.length > 0) found.add(tag);
       for (const f of all) {
-        const value = scaleValue(f.val, rule.unit) * (rule.sign ?? 1);
+        let key: string | null = null;
         if (rule.kind === 'duration') {
-          if (isAnnualDuration(f)) {
-            const fy = Number(f.end.slice(0, 4));
-            const hit = annual.get(fy);
-            if (hit && hit.fact.start === f.start && hit.fact.end === f.end && hit.fact.tag !== tag) {
-              annual.set(fy, {
-                ...hit,
-                value: hit.value + value,
-                formula: `${hit.fact.tag} + ${tag}`,
-                classification: 'MODEL_CALCULATED',
-              });
-            }
+          if (isAnnualDuration(f)) key = `A:${f.end.slice(0, 4)}`;
+          else if (isYtdDuration(f)) {
+            const p = YTD_ENDS[f.end];
+            if (p) key = `Y:${p}`;
           }
-        } else if (isYtdInstant(f)) {
-          const existing = ytd.get('FY2026E');
-          if (existing && existing.fact.end === f.end && existing.fact.tag !== tag) {
-            ytd.set('FY2026E', {
-              ...existing,
-              value: existing.value + value,
-              formula: `${existing.fact.tag} + ${tag}`,
-              classification: 'MODEL_CALCULATED',
-            });
-          }
-        } else if (isYearEndInstant(f)) {
-          const fy = Number(f.end.slice(0, 4));
-          const existing = annual.get(fy);
-          if (existing && existing.fact.end === f.end && existing.fact.tag !== tag) {
-            annual.set(fy, {
-              ...existing,
-              value: existing.value + value,
-              formula: `${existing.fact.tag} + ${tag}`,
-              classification: 'MODEL_CALCULATED',
-            });
-          }
+        } else if (isYearEndInstant(f)) key = `A:${f.end.slice(0, 4)}`;
+        else if (isYtdInstant(f)) key = 'Y:FY2026E';
+        if (!key) continue;
+
+        const isAnnual = key.startsWith('A:');
+        const primary = isAnnual ? annual.get(Number(key.slice(2))) : ytd.get(key.slice(2) as FiscalPeriod);
+        if (!primary) continue; // primary tag has nothing for this period
+        // The component must describe the exact same span/instant.
+        if (rule.kind === 'duration') {
+          if (f.start !== primary.fact.start || f.end !== primary.fact.end) continue;
+        } else if (f.end !== primary.fact.end) {
+          continue;
         }
+
+        let byTag = chosen.get(key);
+        if (!byTag) {
+          byTag = new Map();
+          chosen.set(key, byTag);
+        }
+        const prev = byTag.get(tag);
+        const sameFiling = (x: Fact): boolean => x.accn === primary.fact.accn;
+        const hits: RuleHit = { value: 0, fact: f, classification: 'REPORTED_ACTUAL' };
+        const take =
+          !prev ||
+          (sameFiling(f) && !sameFiling(prev)) ||
+          (sameFiling(f) === sameFiling(prev) &&
+            better({ value: 0, fact: prev, classification: 'REPORTED_ACTUAL' }, hits).fact === f);
+        if (take) byTag.set(tag, f);
       }
+    }
+
+    for (const [key, byTag] of chosen) {
+      const isAnnual = key.startsWith('A:');
+      const id = isAnnual ? Number(key.slice(2)) : (key.slice(2) as FiscalPeriod);
+      const hit = isAnnual ? annual.get(id as number) : ytd.get(id as FiscalPeriod);
+      if (!hit) continue;
+      let total = hit.value;
+      const parts: string[] = [hit.fact.tag ?? 'value'];
+      let added = false;
+      for (const tag of sumTags) {
+        const f = byTag.get(tag);
+        if (!f || hit.fact.tag === tag) continue;
+        if (rule.kind === 'duration') {
+          if (f.start !== hit.fact.start || f.end !== hit.fact.end) continue;
+        } else if (f.end !== hit.fact.end) {
+          continue;
+        }
+        total += scaleValue(f.val, rule.unit) * (rule.sign ?? 1);
+        parts.push(tag);
+        added = true;
+      }
+      if (!added) continue;
+      const next: RuleHit = {
+        ...hit,
+        value: total,
+        formula: parts.join(' + '),
+        classification: 'MODEL_CALCULATED',
+      };
+      if (isAnnual) annual.set(id as number, next);
+      else ytd.set(id as FiscalPeriod, next);
     }
   }
 
@@ -333,6 +385,50 @@ function evaluateRule(facts: CompanyFacts, rule: TagRule): RuleEval {
 
 interface YearMaps {
   byMetric: Map<string, Map<number, RuleHit>>;
+}
+
+/**
+ * commonSharesOutstanding = shares issued − treasury shares (identity).
+ *
+ * Citigroup files no CommonStockSharesOutstanding instant — only issued and
+ * treasury share counts — so without this the peer table would show no market
+ * cap, P/B or P/TBV for C even though every component is reported. Applied
+ * only where the direct tag produced nothing for the period; disclosed as
+ * MODEL_CALCULATED with the formula.
+ */
+function deriveCommonShares(facts: CompanyFacts, maps: YearMaps, gaps: Set<string>): void {
+  const existing = maps.byMetric.get('commonSharesOutstanding');
+  const issued = evaluateRule(facts, {
+    metricId: 'commonSharesIssued',
+    kind: 'instant',
+    tags: ['CommonStockSharesIssued'],
+    unit: 'shares',
+  });
+  if (issued.annual.size === 0) return;
+  const treasury = evaluateRule(facts, {
+    metricId: 'treasuryShares',
+    kind: 'instant',
+    tags: ['TreasuryStockCommonShares', 'TreasuryStockShares'],
+    unit: 'shares',
+  });
+  const out = new Map<number, RuleHit>(existing ?? []);
+  let added = false;
+  for (const [fy, i] of issued.annual) {
+    if (out.has(fy)) continue;
+    const t = treasury.annual.get(fy);
+    if (!t || t.fact.end !== i.fact.end) continue; // both components must be the same instant
+    out.set(fy, {
+      value: i.value - t.value,
+      fact: { ...i.fact, tag: 'CommonStockSharesIssued' },
+      formula: 'common shares issued − treasury shares',
+      classification: 'MODEL_CALCULATED',
+    });
+    added = true;
+  }
+  if (added) {
+    maps.byMetric.set('commonSharesOutstanding', out);
+    gaps.delete('commonSharesOutstanding');
+  }
 }
 
 /** interestExpense = interestIncome − netInterestIncome (both reported). */
@@ -639,9 +735,15 @@ function toObservation(
     reportingBasis: 'GAAP',
     classification: hit.classification,
     verification: hit.classification === 'NOT_TAGGED' ? 'UNVERIFIED' : 'VERIFIED',
-    source: sourceRef(cik, hit.fact, 'us-gaap'),
+    source: withFormula(sourceRef(cik, hit.fact, 'us-gaap'), hit.formula),
     periodBasis,
   };
+}
+
+/** Disclose the derivation formula alongside the tag/form in the provenance. */
+function withFormula(src: SourceRef, formula?: string): SourceRef {
+  if (!formula) return src;
+  return { ...src, pageOrTable: `${src.pageOrTable} · ${formula}` };
 }
 
 function notTagged(company: SecCompany, metricId: string, period: FiscalPeriod, cik: string): FinancialObservation {
@@ -689,10 +791,12 @@ export function extractCompany(company: SecCompany, facts: CompanyFacts): Extrac
 
   const maps: YearMaps = { byMetric: new Map() };
   const ytdByMetric = new Map<string, Map<FiscalPeriod, RuleHit>>();
+  const usableByMetric = new Map<string, boolean>();
 
   for (const rule of ALL_RULES) {
     const evalResult = evaluateRule(facts, rule);
-    if (evalResult.found.size === 0) gaps.add(rule.metricId);
+    const usable = evalResult.annual.size > 0 || evalResult.ytd.size > 0;
+    usableByMetric.set(rule.metricId, (usableByMetric.get(rule.metricId) ?? false) || usable);
     if (evalResult.annual.size > 0) {
       // Merge (don't overwrite) so a later rule fills only missing years —
       // e.g. dei cover-page shares supplement us-gaap share facts.
@@ -714,6 +818,11 @@ export function extractCompany(company: SecCompany, facts: CompanyFacts): Extrac
   }
 
   /* Identity derivations — pure algebra on reported values. */
+  // A metric is a genuine gap only when NO rule for it produced a usable
+  // period (tags may exist outside the FY2021–FY2025 window or on cover-page
+  // dates that never match a fiscal year end).
+  for (const [metricId, usable] of usableByMetric) if (!usable) gaps.add(metricId);
+  deriveCommonShares(facts, maps, gaps);
   deriveInterestExpense(maps, gaps);
   derivePreferredDividends(maps, gaps);
   deriveEffectiveTaxRate(maps, gaps);

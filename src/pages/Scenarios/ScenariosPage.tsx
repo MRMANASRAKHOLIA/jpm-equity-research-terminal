@@ -402,25 +402,34 @@ export default function ScenariosPage() {
     const baseNetIncome = lastYear?.derived.income.netIncome ?? 0;
     const baseNim = scenarios.BASE.netInterestMargin;
     const baseLoss = scenarios.BASE.creditLossRate;
-    const nimLoss = transformSensitivity(
-      range(0.024, 0.036, 7),
-      range(0.002, 0.012, 6),
-      (nim, loss) => {
-        const delta = ((nim - baseNim) * avgIEA - (loss - baseLoss) * avgLoans) * (1 - taxRate);
-        const value = baseNetIncome + delta;
-        return Number.isFinite(value) ? value : null;
-      },
-      'NIM',
-      'Credit-loss rate',
-    );
+    // Average balances are not exposed by the SEC companyfacts source: with a
+    // zero denominator every cell would equal the anchor — a matrix that looks
+    // like a sensitivity but never moves. Show nothing instead.
+    const nimLoss =
+      avgIEA > 0 && avgLoans > 0
+        ? transformSensitivity(
+            range(0.024, 0.036, 7),
+            range(0.002, 0.012, 6),
+            (nim, loss) => {
+              const delta = ((nim - baseNim) * avgIEA - (loss - baseLoss) * avgLoans) * (1 - taxRate);
+              const value = baseNetIncome + delta;
+              return Number.isFinite(value) ? value : null;
+            },
+            'NIM',
+            'Credit-loss rate',
+          )
+        : null;
 
     // (d) P/TBV × ROTCE on FY2026E tangible book value per share.
-    const tbvps = baseResolved.derived.tbvps ?? 0;
-    const ptbv = ptbvRotceSensitivity({
-      tangibleBookValuePerShare: tbvps,
-      ptbvValues: range(1.0, 2.5, 7),
-      rotceValues: range(0.1, 0.2, 6),
-    });
+    const tbvps = baseResolved.derived.tbvps;
+    const ptbv =
+      tbvps != null && tbvps > 0
+        ? ptbvRotceSensitivity({
+            tangibleBookValuePerShare: tbvps,
+            ptbvValues: range(1.0, 2.5, 7),
+            rotceValues: range(0.1, 0.2, 6),
+          })
+        : null;
 
     return { ddm, roeKe, nimLoss, ptbv };
   }, [outcomes, baseResolved, assumptions, scenarios]);
@@ -663,7 +672,7 @@ export default function ScenariosPage() {
                 description="First-order sensitivity of FY2031E net income (USD m) around the base case: ΔNI ≈ ((NIM − base NIM) × average earning assets − (loss rate − base loss rate) × average loans) × (1 − tax rate), anchored on the base-case FY2031E net income. A local linear approximation — not a re-run of the model."
                 meta="USD m"
               >
-                {sensitivities ? (
+                {sensitivities?.nimLoss ? (
                   <HeatTable
                     matrix={sensitivities.nimLoss}
                     filename="jr-terminal-sensitivity-nim-credit.csv"
@@ -676,7 +685,11 @@ export default function ScenariosPage() {
                     ]}
                   />
                 ) : (
-                  <p className="text-[11px] text-terminal-muted">Sensitivity unavailable — no base period resolved.</p>
+                  <p className="text-[11px] text-terminal-muted">
+                    {sensitivities
+                      ? 'Not computable — average interest-earning assets and average loans are not exposed by the SEC companyfacts source, so there is no denominator for this approximation. No substitute value is used.'
+                      : 'Sensitivity unavailable — no base period resolved.'}
+                  </p>
                 )}
               </Panel>
 
@@ -685,7 +698,7 @@ export default function ScenariosPage() {
                 description="Implied price per share = P/TBV multiple × FY2026E tangible book value per share. The ROTCE axis is informational: it frames the multiple an analyst would justify for that return level."
                 meta="USD / share"
               >
-                {sensitivities ? (
+                {sensitivities?.ptbv ? (
                   <HeatTable
                     matrix={sensitivities.ptbv}
                     filename="jr-terminal-sensitivity-ptbv-rotce.csv"
@@ -697,7 +710,11 @@ export default function ScenariosPage() {
                     meta={[`FY2026E TBVPS basis · base ${baseLabel}`]}
                   />
                 ) : (
-                  <p className="text-[11px] text-terminal-muted">Sensitivity unavailable — no base period resolved.</p>
+                  <p className="text-[11px] text-terminal-muted">
+                    {sensitivities
+                      ? 'Not computable — FY2026E tangible book value per share is unavailable (goodwill or intangibles not tagged for the period). No substitute value is used.'
+                      : 'Sensitivity unavailable — no base period resolved.'}
+                  </p>
                 )}
               </Panel>
             </div>

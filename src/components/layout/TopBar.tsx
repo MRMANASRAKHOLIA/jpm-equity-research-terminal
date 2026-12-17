@@ -74,9 +74,11 @@ export default function TopBar({ onOpenCommand }: TopBarProps) {
               <span className="text-[10px] text-terminal-orange">ACTIVE</span>
             </div>
             <p className="text-[11px] text-terminal-dim mt-2 leading-relaxed">
-              This build ships one company dataset (JPM, demonstration values). Import data for other
-              tickers via <button className="text-terminal-blue underline" onClick={() => { setCompanyOpen(false); navigate('/settings'); }}>Settings → Data</button> — imported records appear
-              in the data status panel.
+              {dataSource === 'SEC'
+                ? 'This build ships one company model (JPMorgan Chase) running on SEC EDGAR XBRL filing data, with five filing-based peer banks. Import your own records via '
+                : 'This build ships one company dataset (JPM, demonstration values). Import data for other tickers via '}
+              <button className="text-terminal-blue underline" onClick={() => { setCompanyOpen(false); navigate('/settings'); }}>Settings → Data</button>
+              {' '}— imported records appear in the data status panel.
             </p>
             <button className="btn mt-2 w-full justify-center" onClick={() => setCompanyOpen(false)}>
               <X size={12} /> Close
