@@ -6,3 +6,9 @@ dist-ssr
 .vite
 coverage
 .smoke
+
+# Next.js build output and tooling (CORPORATE LIFE)
+.next
+*.tsbuildinfo
+.vercel
+.env.local
