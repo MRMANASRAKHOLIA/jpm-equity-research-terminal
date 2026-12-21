@@ -32,6 +32,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import ClassificationBadge from '../../components/ui/ClassificationBadge';
 import AssumptionInput from '../../components/ui/AssumptionInput';
 import ChartCard from '../../components/charts/ChartCard';
+import ValuationBridge from '../../components/charts/ValuationBridge';
 import {
   CHART_COLORS,
   AXIS_PROPS,
@@ -479,6 +480,30 @@ export default function DcfPage() {
           tone={overThreshold ? 'warn' : 'default'}
         />
       </div>
+
+      {/* ---------------- Valuation bridge ---------------- */}
+      <Panel
+        title="Valuation bridge · explicit forecast vs terminal value"
+        description="Every step is a live model figure: discounted forecast cash flows, the discounted terminal value, the enterprise-to-equity capital bridge, and the resulting implied share price."
+        meta={`WACC ${f.pct(result.wacc.wacc)}`}
+        accent
+      >
+        <ValuationBridge
+          input={{
+            pvExplicit: result.pvExplicit,
+            pvTerminal: result.pvTerminal,
+            enterpriseValue: result.enterpriseValue,
+            equityValue: result.equityValue,
+            impliedSharePrice: result.impliedSharePrice,
+            tvContributionPct: tvContribPct,
+            dilutedShares: dcf.bridge.dilutedShares,
+            wacc: result.wacc.wacc,
+          }}
+          formatNum={f.num}
+          formatPct={f.pct}
+          formatUsd={f.usd}
+        />
+      </Panel>
 
       {/* ---------------- Charts ---------------- */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">

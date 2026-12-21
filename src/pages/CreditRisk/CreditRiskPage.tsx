@@ -401,7 +401,7 @@ export default function CreditRiskPage() {
               <ComposedChart data={nplData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid {...GRID_PROPS} />
                 <XAxis dataKey="period" {...AXIS_PROPS} />
-                <YAxis {...AXIS_PROPS} width={48} tickFormatter={usdTick} />
+                <YAxis yAxisId="left" {...AXIS_PROPS} width={48} tickFormatter={usdTick} />
                 <YAxis yAxisId="right" orientation="right" {...AXIS_PROPS} width={44} tickFormatter={(v) => `${Number(v).toFixed(2)}%`} />
                 <RTooltip
                   {...TOOLTIP_PROPS}

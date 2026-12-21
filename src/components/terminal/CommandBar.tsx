@@ -105,37 +105,44 @@ export default function CommandBar({ open, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 flex items-start justify-center pt-[12vh] px-4 no-print"
+      className="fixed inset-0 z-50 animate-fade-in bg-terminal-bg/85 px-4 pt-[12vh] backdrop-blur-[3px] no-print"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command search"
     >
-      <div className="w-full max-w-2xl panel shadow-2xl">
-        <div className="flex items-center gap-2 px-3 border-b border-terminal-border">
-          <Search size={14} className="text-terminal-orange" />
+      <div className="mx-auto w-full max-w-2xl animate-scale-in panel shadow-overlay">
+        <div className="flex items-center gap-2.5 border-b border-terminal-border px-3.5">
+          <span className="rail h-5" aria-hidden />
+          <Search size={14} className="shrink-0 text-terminal-orange" />
           <input
             ref={inputRef}
-            className="flex-1 bg-transparent py-3 text-[14px] num text-terminal-text outline-none placeholder:text-terminal-dim"
+            className="flex-1 bg-transparent py-3.5 text-[14px] num tracking-wide text-terminal-text outline-none placeholder:text-terminal-dim"
             placeholder="Type a command: JPM IS, JPM VALUATION, JPM PEERS…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
             aria-label="Command search"
           />
-          <span className="num text-[10px] text-terminal-dim border border-terminal-border px-1.5 py-0.5">
-            ESC
-          </span>
+          <span className="kbd shrink-0">ESC</span>
         </div>
-        <ul className="max-h-80 overflow-y-auto">
+        <ul className="max-h-80 overflow-y-auto py-1">
           {results.length === 0 && (
-            <li className="px-3 py-6 text-center text-[12px] text-terminal-dim">
-              No command matches “{query}”. Try JPM, JPM IS, JPM CREDIT, JPM VALUATION…
+            <li className="px-3 py-7 text-center">
+              <div className="num text-[11px] uppercase tracking-[0.2em] text-terminal-dim">
+                No match
+              </div>
+              <p className="mt-1.5 text-[12px] text-terminal-muted">
+                Nothing matches “{query}”. Try JPM, JPM IS, JPM CREDIT, JPM VALUATION…
+              </p>
             </li>
           )}
           {results.map((cmd, i) => (
             <li key={cmd.label}>
               <button
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left border-l-2 ${
+                className={`flex w-full items-center gap-3 border-l-2 px-3 py-2.5 text-left transition-colors ${
                   i === cursor
                     ? 'border-terminal-orange bg-terminal-hover'
                     : 'border-transparent hover:bg-terminal-hover'
@@ -143,17 +150,28 @@ export default function CommandBar({ open, onClose }: Props) {
                 onMouseEnter={() => setCursor(i)}
                 onClick={() => run(cmd)}
               >
-                <span className="num text-[12px] text-terminal-orange w-40 shrink-0">{cmd.label}</span>
-                <span className="text-[12px] text-terminal-muted truncate">{cmd.description}</span>
-                <span className="ml-auto text-[10px] uppercase text-terminal-dim hidden sm:block">{cmd.section}</span>
-                {i === cursor && <CornerDownLeft size={12} className="text-terminal-dim" />}
+                <span
+                  className={`num w-[124px] shrink-0 text-[12px] tracking-wide ${
+                    i === cursor ? 'text-terminal-orange' : 'text-terminal-text'
+                  }`}
+                >
+                  {cmd.label}
+                </span>
+                <span className="truncate text-[12px] text-terminal-muted">{cmd.description}</span>
+                <span className="ml-auto hidden shrink-0 border border-terminal-border px-1.5 py-[1px] text-[9px] uppercase tracking-[0.14em] text-terminal-dim sm:block">
+                  {cmd.section}
+                </span>
+                {i === cursor && <CornerDownLeft size={12} className="shrink-0 text-terminal-orange" />}
               </button>
             </li>
           ))}
         </ul>
-        <div className="px-3 py-2 border-t border-terminal-border flex items-center justify-between">
-          <span className="text-[10px] text-terminal-dim">
-            ↑↓ to navigate · Enter to run · Ctrl/⌘K to toggle
+        <div className="flex items-center justify-between border-t border-terminal-border px-3.5 py-2">
+          <span className="text-[10px] tracking-wide text-terminal-dim">
+            <span className="kbd mr-1.5">↑</span>
+            <span className="kbd mr-1.5">↓</span> navigate ·{' '}
+            <span className="kbd mx-1.5">Enter</span> run ·{' '}
+            <span className="kbd mx-1.5">⌘K</span> toggle
           </span>
           <span className="num text-[10px] text-terminal-dim">{results.length} results</span>
         </div>

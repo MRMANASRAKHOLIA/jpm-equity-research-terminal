@@ -18,6 +18,7 @@ import {
 } from 'recharts';
 
 import PageHeader from '../../components/ui/PageHeader';
+import HeroSection from '../../components/hero/HeroSection';
 import Panel from '../../components/ui/Panel';
 import KpiCard, { type KpiFormat } from '../../components/ui/KpiCard';
 import EmptyState from '../../components/ui/EmptyState';
@@ -446,6 +447,7 @@ export default function OverviewPage() {
 
   return (
     <div>
+      <HeroSection />
       <PageHeader
         index="01"
         title="Overview"

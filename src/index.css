@@ -1,4 +1,9 @@
-/* JR TERMINAL — terminal-inspired design system (original design, not affiliated with any vendor) */
+/* ==========================================================================
+   JR TERMINAL — institutional command-centre design system
+   Original visual identity (not affiliated with any vendor).
+   Surfaces are layered: base black → charcoal → elevated panel, separated by
+   hairlines with a 1px top light so panels read as machined metal, not cards.
+   ========================================================================== */
 
 @tailwind base;
 @tailwind components;
@@ -6,19 +11,27 @@
 
 :root {
   color-scheme: dark;
-  --t-bg: #050505;
-  --t-bg2: #0a0a0a;
-  --t-panel: #101010;
-  --t-hover: #171717;
-  --t-border: #292929;
+
+  --t-bg: #080a0e;
+  --t-bg2: #10151c;
+  --t-panel: #161e28;
+  --t-navy: #0b1421;
+  --t-hover: #1b2532;
+  --t-border: #232d3a;
+  --t-edge: #2e3a4a;
   --t-orange: #ff9900;
-  --t-orange2: #cc7a00;
-  --t-pos: #00c176;
-  --t-neg: #ff4545;
-  --t-text: #e6e6e6;
-  --t-muted: #999999;
-  --t-dim: #666666;
-  --t-blue: #42a5f5;
+  --t-orange2: #e88a00;
+  --t-blue: #38a5ff;
+  --t-pos: #20c997;
+  --t-neg: #ff5263;
+  --t-red: #ff5263;
+  --t-text: #e8edf4;
+  --t-muted: #8c99a9;
+  --t-dim: #5e6b7c;
+
+  --t-panel-top: rgba(255, 255, 255, 0.05);
+  --t-radius: 3px;
+  --t-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html,
@@ -28,75 +41,252 @@ body,
 }
 
 body {
-  background: var(--t-bg);
+  margin: 0;
+  background-color: var(--t-bg);
+  /* layered atmosphere: cold key light top-centre, warm bounce bottom-left */
+  background-image:
+    radial-gradient(130% 80% at 50% -10%, rgba(56, 165, 255, 0.09) 0%, rgba(8, 10, 14, 0) 55%),
+    radial-gradient(90% 70% at 6% 104%, rgba(255, 153, 0, 0.07) 0%, rgba(8, 10, 14, 0) 60%),
+    radial-gradient(70% 55% at 100% 100%, rgba(11, 20, 33, 0.9) 0%, rgba(8, 10, 14, 0) 55%),
+    linear-gradient(180deg, #0a0d13 0%, var(--t-bg) 42%, #070a0f 100%);
+  background-attachment: fixed;
   color: var(--t-text);
-  font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  font-family: Inter, 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   font-size: 13px;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Fine film grain over the whole application — keeps large flat areas alive. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 ::selection {
-  background: rgba(255, 153, 0, 0.25);
-  color: var(--t-text);
+  background: rgba(255, 153, 0, 0.28);
+  color: #fff;
 }
 
 :focus-visible {
   outline: 1px solid var(--t-orange);
   outline-offset: 1px;
+  border-radius: 1px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #333 transparent;
+  scrollbar-color: #2b3543 transparent;
 }
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #333;
+  background: linear-gradient(180deg, #2e3a4a, #232d3a);
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 99px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #3b4a5e, #2b3543);
+  background-clip: content-box;
 }
 *::-webkit-scrollbar-track {
   background: transparent;
 }
 
 @layer components {
+  /* ---------------------------------------------------------------- panel */
   .panel {
-    @apply bg-terminal-panel border border-terminal-border;
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 34%),
+      linear-gradient(180deg, #171f2a 0%, #141b24 100%);
+    border: 1px solid var(--t-border);
+    border-radius: var(--t-radius);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.045) inset,
+      0 1px 2px rgba(0, 0, 0, 0.55),
+      0 14px 34px -22px rgba(0, 0, 0, 0.95);
   }
+
+  /* hairline that reads as a machined edge along the top of a panel */
+  .panel::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.11) 18%,
+      rgba(255, 255, 255, 0.06) 55%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    pointer-events: none;
+  }
+
   .panel-title {
-    @apply text-[11px] font-semibold uppercase tracking-wider text-terminal-orange px-3 py-2 border-b border-terminal-border;
+    @apply border-b px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em];
+    color: var(--t-orange);
+    border-color: var(--t-border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0));
   }
+
+  /* section marker used by panel headers and page titles */
+  .rail {
+    width: 2px;
+    align-self: stretch;
+    background: linear-gradient(180deg, var(--t-orange), rgba(255, 153, 0, 0.05));
+    border-radius: 2px;
+  }
+
   .num {
     font-family: 'IBM Plex Mono', ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
   }
+
   .label-xs {
-    @apply text-[10px] uppercase tracking-wider text-terminal-dim;
+    @apply text-[10px] font-medium uppercase tracking-[0.16em];
+    color: var(--t-dim);
   }
+
+  .eyebrow {
+    @apply text-[10px] font-semibold uppercase tracking-[0.24em];
+    color: var(--t-orange);
+  }
+
+  /* ---------------------------------------------------------------- button */
   .btn {
-    @apply inline-flex items-center gap-1.5 border border-terminal-border bg-terminal-bg2 px-2.5 py-1.5 text-[11px] uppercase tracking-wide text-terminal-muted hover:border-terminal-orange2 hover:text-terminal-orange transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.1em] transition-all;
+    color: var(--t-muted);
+    background: linear-gradient(180deg, #1a222d 0%, #141b24 100%);
+    border-color: var(--t-border);
+    border-radius: var(--t-radius);
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset;
+  }
+  .btn:hover:not(:disabled) {
+    color: var(--t-text);
+    border-color: #3a4657;
+    background: linear-gradient(180deg, #212a37 0%, #171f2a 100%);
+    transform: translateY(-1px);
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(0);
+    background: #131a23;
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
   .btn-active {
-    @apply border-terminal-orange text-terminal-orange bg-terminal-hover;
+    color: var(--t-orange);
+    border-color: rgba(255, 153, 0, 0.55);
+    background: linear-gradient(180deg, rgba(255, 153, 0, 0.16), rgba(255, 153, 0, 0.06));
+    box-shadow: 0 0 0 1px rgba(255, 153, 0, 0.12), 0 6px 20px -12px rgba(255, 153, 0, 0.7);
   }
-  .input {
-    @apply bg-terminal-bg border border-terminal-border px-2 py-1.5 text-[12px] text-terminal-text num outline-none focus:border-terminal-orange;
+  .btn-primary {
+    color: #0b0d11;
+    font-weight: 600;
+    border-color: #ffab26;
+    background: linear-gradient(180deg, #ffb03a 0%, #ff9900 55%, #ec8b00 100%);
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.35) inset, 0 8px 24px -14px rgba(255, 153, 0, 0.9);
   }
+  .btn-primary:hover:not(:disabled) {
+    color: #0b0d11;
+    border-color: #ffbc50;
+    background: linear-gradient(180deg, #ffbe58 0%, #ffa41a 55%, #f59200 100%);
+  }
+
+  /* ---------------------------------------------------------------- inputs */
+  .input,
   .select {
-    @apply bg-terminal-bg border border-terminal-border px-2 py-1.5 text-[12px] text-terminal-text outline-none focus:border-terminal-orange;
+    @apply border px-2 py-1.5 text-[12px] outline-none transition-colors;
+    color: var(--t-text);
+    background: #0b0f15;
+    border-color: var(--t-border);
+    border-radius: var(--t-radius);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) inset;
   }
+  .input::placeholder {
+    color: var(--t-dim);
+  }
+  .input:hover,
+  .select:hover {
+    border-color: #33404f;
+  }
+  .input:focus,
+  .select:focus {
+    border-color: rgba(255, 153, 0, 0.75);
+    box-shadow: 0 0 0 3px rgba(255, 153, 0, 0.14);
+  }
+  .select option {
+    background: #10151c;
+    color: var(--t-text);
+  }
+
+  /* ---------------------------------------------------------------- table */
   .th {
-    @apply sticky top-0 z-10 bg-terminal-bg2 border-b border-terminal-border px-2 py-1.5 text-[10px] uppercase tracking-wider text-terminal-dim text-right whitespace-nowrap;
+    @apply sticky top-0 z-10 whitespace-nowrap px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-right;
+    color: var(--t-dim);
+    background: linear-gradient(180deg, #141b24 0%, #111821 100%);
+    border-bottom: 1px solid var(--t-edge);
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03);
   }
   .td {
-    @apply border-b border-terminal-border/60 px-2 py-1.5 text-[12px] num text-terminal-text text-right whitespace-nowrap;
+    @apply whitespace-nowrap border-b px-2 py-1.5 text-right text-[12px];
+    color: var(--t-text);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    border-color: rgba(35, 45, 58, 0.65);
   }
   .td-left {
-    @apply text-left font-sans;
+    text-align: left;
+    font-family: Inter, 'IBM Plex Sans', sans-serif;
+  }
+  tbody tr {
+    transition: background-color 0.14s var(--t-ease);
+  }
+  tbody tr:hover {
+    background: rgba(56, 165, 255, 0.05);
+  }
+
+  /* ---------------------------------------------------------------- misc */
+  .kbd {
+    @apply num inline-flex items-center justify-center border px-1.5 py-0.5 text-[10px];
+    color: var(--t-muted);
+    background: #0d1218;
+    border-color: var(--t-border);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+  }
+
+  .chip {
+    @apply num inline-flex items-center gap-1 border px-1.5 py-0.5 text-[10px] uppercase tracking-wider;
+    color: var(--t-muted);
+    background: rgba(255, 255, 255, 0.03);
+    border-color: var(--t-border);
+    border-radius: 2px;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, #141b24 25%, #1c2531 50%, #141b24 75%);
+    background-size: 520px 100%;
+    animation: shimmer 1.6s linear infinite;
+    border-radius: 2px;
   }
 }
 
+/* ------------------------------------------------------------------ status */
 .pos {
   color: var(--t-pos);
 }
@@ -104,7 +294,16 @@ body {
   color: var(--t-neg);
 }
 
-/* Tooltip */
+@keyframes shimmer {
+  0% {
+    background-position: -520px 0;
+  }
+  100% {
+    background-position: 520px 0;
+  }
+}
+
+/* ---------------------------------------------------------------- tooltip */
 .tt {
   position: relative;
 }
@@ -114,29 +313,33 @@ body {
   position: absolute;
   z-index: 60;
   left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(100% + 6px);
+  transform: translateX(-50%) translateY(3px);
+  bottom: calc(100% + 7px);
   min-width: 200px;
   max-width: 340px;
-  background: #0a0a0a;
-  border: 1px solid var(--t-border);
+  background: linear-gradient(180deg, #1a222d 0%, #141b24 100%);
+  border: 1px solid var(--t-edge);
   color: var(--t-muted);
-  padding: 6px 8px;
+  padding: 7px 9px;
   font-size: 11px;
-  line-height: 1.45;
+  line-height: 1.5;
   text-align: left;
   white-space: normal;
-  transition: opacity 0.1s;
+  border-radius: var(--t-radius);
+  transition:
+    opacity 0.16s var(--t-ease),
+    transform 0.16s var(--t-ease);
   pointer-events: none;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 18px 44px -16px rgba(0, 0, 0, 0.95);
 }
 .tt:hover .tt-body,
 .tt:focus-visible .tt-body {
   visibility: visible;
   opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
-/* Demo data hatch marker */
+/* ------------------------------------------------------- demo data marker */
 .demo-stripe {
   background-image: repeating-linear-gradient(
     45deg,
@@ -147,6 +350,14 @@ body {
   );
 }
 
+/* --------------------------------------------------------- page entrance */
+/* `backwards` (not `both`) so no transform lingers after the animation —
+   a residual transform would become the containing block for descendants. */
+.page-enter {
+  animation: fade-up 0.42s var(--t-ease) backwards;
+}
+
+/* --------------------------------------------------------------- printing */
 @media print {
   :root {
     color-scheme: light;
@@ -159,25 +370,46 @@ body {
     background: #ffffff !important;
     color: #111111 !important;
   }
+  body::after {
+    display: none !important;
+  }
   .no-print {
     display: none !important;
   }
   .panel {
     background: #ffffff !important;
     border-color: #d4d4d4 !important;
+    box-shadow: none !important;
     break-inside: avoid;
+  }
+  .panel::before {
+    display: none !important;
   }
   .panel-title {
     color: #111111 !important;
     border-color: #d4d4d4 !important;
+    background: none !important;
   }
   .th {
     background: #f5f5f5 !important;
     color: #333333 !important;
     border-color: #cccccc !important;
+    box-shadow: none !important;
   }
   .td {
     color: #111111 !important;
     border-color: #e5e5e5 !important;
+  }
+}
+
+/* --------------------------------------------------- reduced motion users */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }

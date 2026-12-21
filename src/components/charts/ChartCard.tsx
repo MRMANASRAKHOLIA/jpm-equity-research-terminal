@@ -30,7 +30,11 @@ export default function ChartCard({
       className={`flex flex-col ${className}`}
     >
       <div className="w-full min-w-0">{children}</div>
-      {footer && <div className="mt-2 pt-2 border-t border-terminal-border text-[10px] text-terminal-dim">{footer}</div>}
+      {footer && (
+        <div className="mt-2 pt-2 border-t border-terminal-border/70 text-[10px] text-terminal-dim num tracking-wide">
+          {footer}
+        </div>
+      )}
     </Panel>
   );
 }
